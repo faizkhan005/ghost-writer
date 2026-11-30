@@ -63,7 +63,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=2e-5)  # low LR: fine-tune, don't retrain
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--out", default="out/reader")
-    ap.add_argument("--push", default=None, help="HF repo id for the ONNX reader")
+    ap.add_argument("--push", default=None,
+                    help="HF repo for the trained reader: 'name' (under your HF account) or 'user/name'")
     ap.add_argument("--resume", action="store_true",
                     help="continue from the last checkpoint in --out (after a Colab/Kaggle disconnect)")
     args = ap.parse_args()
@@ -116,6 +117,8 @@ def main() -> None:
         from huggingface_hub import HfApi
 
         api = HfApi()
+        if "/" not in args.push:  # plain name: put it under the signed-in account
+            args.push = f"{api.whoami()['name']}/{args.push}"
         api.create_repo(args.push, exist_ok=True)
         api.upload_folder(folder_path=args.out, repo_id=args.push,
                           ignore_patterns=["checkpoint-*", "runs/*", "*.pt", "*.pth"])
