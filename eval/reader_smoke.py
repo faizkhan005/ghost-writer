@@ -27,6 +27,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--model", default=None)
+    ap.add_argument("--device", default="cpu", help="cuda on Colab/Kaggle for PyTorch models")
+    ap.add_argument("--tag", default="", help="suffix for the results file, e.g. base or finetuned")
     args = ap.parse_args()
     try:
         from datasets import load_dataset
@@ -40,8 +42,9 @@ def main() -> int:
 
     s = Settings()
     ds = load_dataset(DATASET, split="train")
-    test = [r for r in ds if split_of(r["longhand"]) == "test"][: args.n]
-    reader = GreggVisionReader(args.model or s.reader_model, top_k=5)
+    idx = [i for i, w in enumerate(ds["longhand"]) if split_of(w) == "test"][: args.n]
+    test = [ds[i] for i in idx]  # decode only the images we score
+    reader = GreggVisionReader(args.model or s.reader_model, top_k=5, device=args.device)
     lookup = CandidateLookup(s.dictionaries, 1, 10)
     crops = [np.array(r["image"].convert("L")) for r in test]
     guesses = reader.read(crops)
@@ -52,10 +55,12 @@ def main() -> int:
         top5 += r["grascii_normalized"].upper() in spellings
         recall5 += normalize_word(r["longhand"]) in {c.word for c in lookup.candidates(g)}
     n = len(test)
-    out = {"n": n, "grascii_top1": top1 / n, "grascii_top5": top5 / n, "english_recall_at5": recall5 / n}
+    out = {"model": args.model or s.reader_model, "n": n, "grascii_top1": top1 / n,
+           "grascii_top5": top5 / n, "english_recall_at5": recall5 / n}
     print(json.dumps(out, indent=2))
     (ROOT / "eval" / "results").mkdir(parents=True, exist_ok=True)
-    (ROOT / "eval" / "results" / "reader_smoke.json").write_text(json.dumps(out, indent=2))
+    name = f"reader_smoke{'_' + args.tag if args.tag else ''}.json"
+    (ROOT / "eval" / "results" / name).write_text(json.dumps(out, indent=2))
     return 0
 
 

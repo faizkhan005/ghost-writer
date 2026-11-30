@@ -1,5 +1,8 @@
-"""Component 11 - Fine-tune the gregg-vision word reader on Kaggle (T4), export
-ONNX, push to the Hugging Face Hub (component 10).
+"""Component 11 - Fine-tune the gregg-vision word reader on a free T4 (Colab or
+Kaggle), export ONNX, push to the Hugging Face Hub (component 10).
+
+Colab: open training/colab_reader.ipynb (checkpoints go to Google Drive, and
+--resume continues after a disconnect).
 
 Kaggle: new notebook, GPU T4, Internet on, add HF_TOKEN as a Kaggle secret, then
     !pip install -q "transformers>=4.47" datasets "optimum[onnxruntime]" accelerate
@@ -61,6 +64,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--out", default="out/reader")
     ap.add_argument("--push", default=None, help="HF repo id for the ONNX reader")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from the last checkpoint in --out (after a Colab/Kaggle disconnect)")
     args = ap.parse_args()
 
     processor = AutoImageProcessor.from_pretrained(BASE)
@@ -68,9 +73,10 @@ def main() -> None:
     model = VisionEncoderDecoderModel.from_pretrained(BASE)
 
     ds = load_dataset(DATASET, split="train")
-    ds = ds.map(lambda r: {"split": split_of(r["longhand"])})
-    train = ds.filter(lambda r: r["split"] == "train")
-    val = ds.filter(lambda r: r["split"] == "val")
+    # Only the word column is read here, so the 15.8k images are not decoded just to split.
+    ds = ds.map(lambda w: {"split": split_of(w)}, input_columns="longhand")
+    train = ds.filter(lambda s: s == "train", input_columns="split")
+    val = ds.filter(lambda s: s == "val", input_columns="split")
     print(f"train {len(train)}  val {len(val)}  (test held out by word)")
     rng = random.Random(0)
 
@@ -94,7 +100,11 @@ def main() -> None:
         metric_for_best_model="eval_loss", predict_with_generate=False, remove_unused_columns=False,
         report_to=[], dataloader_num_workers=2,
     )
-    Seq2SeqTrainer(model=model, args=targs, train_dataset=train, eval_dataset=val).train()
+    resume = args.resume and any(Path(args.out).glob("checkpoint-*"))
+    if resume:
+        print(f"resuming from the last checkpoint in {args.out}")
+    Seq2SeqTrainer(model=model, args=targs, train_dataset=train, eval_dataset=val).train(
+        resume_from_checkpoint=True if resume else None)
     model.save_pretrained(args.out)
     processor.save_pretrained(args.out)
     tokenizer.save_pretrained(args.out)

@@ -86,6 +86,7 @@ class GreggVisionReader:
             from optimum.onnxruntime import ORTModelForVision2Seq
 
             self.model = ORTModelForVision2Seq.from_pretrained(model_id)
+            device = "cpu"  # the ONNX export runs on CPU, as in the API
         else:
             from transformers import VisionEncoderDecoderModel
 
