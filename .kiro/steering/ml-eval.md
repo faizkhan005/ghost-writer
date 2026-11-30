@@ -27,8 +27,14 @@ plainly in the write-up.
 | base gregg-vision-v0.2.1 | augmented (seed 7) | 0.25 | 0.41 | 0.64 |
 | fine-tune v1 (label-shift bug) | clean | 0.02 | 0.11 | 0.13 |
 | fine-tune v1 (label-shift bug) | augmented (seed 7) | 0.00 | 0.055 | 0.08 |
-| fine-tune v2 | clean | pending | pending | pending |
-| fine-tune v2 | augmented (seed 7) | pending | pending | pending |
+| fine-tune v2 | clean | 0.89 | 0.98 | 0.995 |
+| fine-tune v2 | augmented (seed 7) | 0.775 | 0.955 | 0.99 |
+
+v2 training gate (300 val words, greedy reading, exact top-1): base 0.937 clean /
+0.340 augmented; v2 0.857 clean / 0.800 augmented. The gate failed on its own clean
+rule (−8 points > 5); the beam top-5 test above shows −1 point clean and +54 points
+augmented top-5. The keyed book pages decide which reader ships (run the ablation
+with both).
 
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's

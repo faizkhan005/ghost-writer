@@ -26,3 +26,10 @@ task runs in Kiro. The first entry below was written by hand to record the initi
   reading gate that blocks upload of a worse reader (recognizer-eval 2.4, 2.5).
 - Tests: 31 passing locally (the 3 training tests skip in CI without torch).
 - Open: re-run into `reader-v2`.
+
+## 2026-11-30 Reader fine-tune v2 (Colab T4, 9 min)
+- Eval loss 0.17 → 0.11 over 8 epochs; the reader now reads correctly.
+- 200 test words, distorted: exact top-1 0.25 → 0.775, top-5 0.41 → 0.955, recall@5 0.64 → 0.99.
+  Clean: top-1 0.90 → 0.89, top-5 0.98 → 0.98, recall@5 0.99 → 0.995.
+- Reading gate (greedy, 300 val words) failed on its clean rule: 0.937 → 0.857. Not uploaded
+  automatically; decision recorded in ml-eval.md.
