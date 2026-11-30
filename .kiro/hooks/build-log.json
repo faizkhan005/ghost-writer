@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "build-log",
+      "description": "After each spec task runs, record what was built and which requirement it covers in docs/kiro-log.md (evidence for the Kiro write-up).",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "Append one entry to docs/kiro-log.md for the spec task that just finished. Format: '## <YYYY-MM-DD HH:MM> <spec name> task <number>: <task title>' then bullet points: files changed, requirement IDs covered (from the task's _Requirements_ line and the FR/QR IDs in requirements.md), tests or properties added and whether they pass, and anything left open. Do not edit any other file. Keep it under 12 lines."
+      }
+    }
+  ]
+}

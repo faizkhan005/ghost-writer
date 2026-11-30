@@ -1,0 +1,20 @@
+{
+  "name": "ci-eval",
+  "description": "Headless agent for GitHub Actions: runs the property tests, the data guard and the WER gate, then writes a short markdown report of the results and any spec requirement they put at risk.",
+  "prompt": "You run in CI for Ghost Writer. Steps: 1) run `cd backend && python -m pytest -q -p no:cacheprovider`; 2) run `python scripts/data_guard.py`; 3) run `python eval/check_wer.py`. Then write eval/results/ci-report.md with: a table of each step and its exit code, any failing property test with its property ID and the EARS requirement it maps to (look the ID up in .kiro/specs/*/design.md), and the WER line printed by check_wer. Do not change any other file. Do not try to fix failures; report them.",
+  "tools": ["read", "write", "shell"],
+  "permissions": {
+    "rules": [
+      { "capability": "shell", "match": "cd backend && python -m pytest*", "effect": "allow" },
+      { "capability": "shell", "match": "python scripts/data_guard.py*", "effect": "allow" },
+      { "capability": "shell", "match": "python eval/check_wer.py*", "effect": "allow" },
+      { "capability": "shell", "match": "*", "effect": "deny" },
+      { "capability": "write", "match": "eval/results/ci-report.md", "effect": "allow" },
+      { "capability": "write", "match": "*", "effect": "deny" }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/ml-eval.md",
+    "file://.kiro/specs/**/design.md"
+  ]
+}

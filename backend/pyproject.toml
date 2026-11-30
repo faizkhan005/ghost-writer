@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghostwriter"
+version = "0.1.0"
+description = "Read printed Gregg shorthand (1916) into checked English: Option C hybrid pipeline"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "python-multipart>=0.0.9",
+  "pydantic>=2.7",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "grascii>=0.11",
+]
+
+[project.optional-dependencies]
+reader = ["torch>=2.3", "transformers>=4.47", "pillow>=10"]
+onnx = ["optimum[onnxruntime]>=1.21"]
+kenlm = ["kenlm"]
+checker = ["modal>=1.0"]
+mcp = ["mcp>=1.2"]
+dev = ["pytest>=8", "hypothesis>=6.100", "httpx>=0.27", "mcp>=1.2"]
+
+[project.scripts]
+ghostwriter-grascii-mcp = "ghostwriter.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["ghostwriter*"]
+
+[tool.setuptools.package-data]
+ghostwriter = ["web/*", "web/components/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "property: property-based test linked to a spec requirement",
+]

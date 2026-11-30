@@ -1,0 +1,26 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "data-guard",
+      "description": "When the agent stops, check that every image has a recorded public-domain source and that no test-page key has entered training/ or the LM corpus (data-policy.md, QR-6).",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python scripts/data_guard.py"
+      },
+      "timeout": 60
+    },
+    {
+      "name": "commit-guard",
+      "description": "Before the agent runs a shell command, block any `git commit` while the data guard fails or WER rose by more than one point. Other commands pass through.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "python scripts/hooks/guard_commit.py"
+      },
+      "timeout": 300
+    }
+  ]
+}

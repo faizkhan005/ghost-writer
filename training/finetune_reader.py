@@ -1,0 +1,120 @@
+"""Component 11 - Fine-tune the gregg-vision word reader on Kaggle (T4), export
+ONNX, push to the Hugging Face Hub (component 10).
+
+Kaggle: new notebook, GPU T4, Internet on, add HF_TOKEN as a Kaggle secret, then
+    !pip install -q "transformers>=4.47" datasets "optimum[onnxruntime]" accelerate
+    !git clone https://github.com/<your-org>/ghost-writer && cd ghost-writer
+    !python training/finetune_reader.py --push <your-hf-user>/gregg-vision-ghostwriter
+Estimated 2-4 h on a T4 (architecture doc).
+
+Data: grascii/gregg-preanniversary-words (MIT): image, grascii_normalized, longhand.
+Split: eval/splits.py, by English word (90/5/5). Test words are never trained on.
+"""
+from __future__ import annotations
+
+import argparse
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "eval"))
+from splits import split_of  # noqa: E402
+
+BASE = "grascii/gregg-vision-v0.2.1"
+DATASET = "grascii/gregg-preanniversary-words"
+
+
+def augment(img: np.ndarray, rng: random.Random) -> np.ndarray:
+    """Rotation <= 5 deg, scale 0.8-1.2, stroke thicken/thin, blur, paper noise."""
+    import cv2
+
+    h, w = img.shape
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), rng.uniform(-5, 5), rng.uniform(0.8, 1.2))
+    out = cv2.warpAffine(img, m, (w, h), borderValue=255)
+    k = np.ones((2, 2), np.uint8)
+    r = rng.random()
+    if r < 0.3:
+        out = cv2.erode(out, k)  # ink is dark: erode thickens strokes
+    elif r < 0.6:
+        out = cv2.dilate(out, k)  # thins strokes
+    if rng.random() < 0.5:
+        out = cv2.GaussianBlur(out, (3, 3), rng.uniform(0.3, 1.2))
+    if rng.random() < 0.5:
+        noise = np.random.default_rng(rng.randrange(1 << 30)).normal(0, rng.uniform(3, 12), out.shape)
+        paper = rng.uniform(225, 250)
+        out = np.clip(np.minimum(out, paper) + noise, 0, 255).astype(np.uint8)
+    return out
+
+
+def main() -> None:
+    import torch
+    from datasets import load_dataset
+    from transformers import (AutoImageProcessor, AutoTokenizer, Seq2SeqTrainer,
+                              Seq2SeqTrainingArguments, VisionEncoderDecoderModel)
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--epochs", type=float, default=8)
+    ap.add_argument("--lr", type=float, default=2e-5)  # low LR: fine-tune, don't retrain
+    ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--out", default="out/reader")
+    ap.add_argument("--push", default=None, help="HF repo id for the ONNX reader")
+    args = ap.parse_args()
+
+    processor = AutoImageProcessor.from_pretrained(BASE)
+    tokenizer = AutoTokenizer.from_pretrained(BASE)
+    model = VisionEncoderDecoderModel.from_pretrained(BASE)
+
+    ds = load_dataset(DATASET, split="train")
+    ds = ds.map(lambda r: {"split": split_of(r["longhand"])})
+    train = ds.filter(lambda r: r["split"] == "train")
+    val = ds.filter(lambda r: r["split"] == "val")
+    print(f"train {len(train)}  val {len(val)}  (test held out by word)")
+    rng = random.Random(0)
+
+    def encode(batch, aug: bool):
+        imgs = [np.array(im.convert("L")) for im in batch["image"]]
+        if aug:
+            imgs = [augment(im, rng) for im in imgs]
+        pv = torch.cat([processor(np.array([im]), return_tensors="pt").pixel_values for im in imgs])
+        labels = tokenizer(batch["grascii_normalized"], padding="max_length", max_length=16,
+                           truncation=True).input_ids
+        labels = [[t if t != tokenizer.pad_token_id else -100 for t in seq] for seq in labels]
+        return {"pixel_values": pv, "labels": torch.tensor(labels)}
+
+    train.set_transform(lambda b: encode(b, True))
+    val.set_transform(lambda b: encode(b, False))
+
+    targs = Seq2SeqTrainingArguments(
+        output_dir=args.out, per_device_train_batch_size=args.batch, per_device_eval_batch_size=args.batch,
+        learning_rate=args.lr, num_train_epochs=args.epochs, warmup_ratio=0.05, fp16=torch.cuda.is_available(),
+        eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, load_best_model_at_end=True,
+        metric_for_best_model="eval_loss", predict_with_generate=False, remove_unused_columns=False,
+        report_to=[], dataloader_num_workers=2,
+    )
+    Seq2SeqTrainer(model=model, args=targs, train_dataset=train, eval_dataset=val).train()
+    model.save_pretrained(args.out)
+    processor.save_pretrained(args.out)
+    tokenizer.save_pretrained(args.out)
+
+    # ONNX export for fast CPU inference in the API (component 4)
+    from optimum.onnxruntime import ORTModelForVision2Seq
+
+    onnx_dir = f"{args.out}-onnx"
+    ORTModelForVision2Seq.from_pretrained(args.out, export=True).save_pretrained(onnx_dir)
+    processor.save_pretrained(onnx_dir)
+    tokenizer.save_pretrained(onnx_dir)
+    print(f"saved {args.out} and {onnx_dir}. Next: python eval/reader_smoke.py --model {onnx_dir}")
+
+    if args.push:
+        from huggingface_hub import HfApi
+
+        HfApi().create_repo(args.push, exist_ok=True)
+        HfApi().upload_folder(folder_path=onnx_dir, repo_id=args.push)
+        print(f"pushed to https://huggingface.co/{args.push}")
+
+
+if __name__ == "__main__":
+    main()

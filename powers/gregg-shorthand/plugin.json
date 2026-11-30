@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gregg-shorthand",
+  "version": "0.1.0",
+  "description": "Gregg shorthand (1916) know-how for agents: a Grascii MCP server to look up outlines, find words that share an outline and rank candidates, plus a skill with the Gregg rules and the 'rank, never write' pattern for reading old shorthand.",
+  "author": { "name": "Ghost Writer team (Faizan Khan, Surajit Maji)" },
+  "keywords": ["gregg", "shorthand", "grascii", "stenography", "transcription", "ocr", "historical documents", "archives"],
+  "license": "MIT"
+}

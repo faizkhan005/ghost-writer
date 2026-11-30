@@ -1,0 +1,27 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "wer-regression",
+      "description": "Re-read the keyed passages (or the demo page until they exist) and compare WER with the stored baseline. Exit 2 if it rose by more than one point (spec: recognizer-eval 3.3).",
+      "trigger": "PostFileSave",
+      "matcher": "backend[\\\\/]ghostwriter[\\\\/](lookup|lm|decoder|doubt)\\.py$",
+      "action": {
+        "type": "command",
+        "command": "python eval/check_wer.py"
+      },
+      "timeout": 300
+    },
+    {
+      "name": "reader-smoke",
+      "description": "Score 200 held-out words and print Grascii top-1/top-5 and English recall@5 when the reader or training code changes (spec: recognizer-eval 3.1, QR-1).",
+      "trigger": "PostFileSave",
+      "matcher": "(backend[\\\\/]ghostwriter[\\\\/]reader\\.py|training[\\\\/].*\\.py)$",
+      "action": {
+        "type": "command",
+        "command": "python eval/reader_smoke.py --n 200"
+      },
+      "timeout": 900
+    }
+  ]
+}

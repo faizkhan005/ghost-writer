@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Ghost Writer reads Gregg shorthand pages into English, and shows which words it is unsure of." />
+    <title>Ghost Writer</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <!-- Component 1, review screen: React 19 with no build step and no Node.js.
+         React is loaded as ES modules; htm gives JSX-like templates in plain JS.
+         Versions are pinned so the page never changes under us. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19.1.0",
+          "react-dom/client": "https://esm.sh/react-dom@19.1.0/client?deps=react@19.1.0",
+          "htm": "https://esm.sh/htm@3.1.1"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Ghost Writer needs JavaScript to show the page and its transcript.</noscript>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

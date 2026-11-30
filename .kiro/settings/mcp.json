@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "grascii": {
+      "command": "python",
+      "args": ["mcp/grascii-mcp/server.py"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["search_grascii", "reverse_lookup", "words_sharing_outline", "candidates_for"]
+    }
+  }
+}

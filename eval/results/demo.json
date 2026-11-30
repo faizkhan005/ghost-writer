@@ -1,0 +1,33 @@
+{
+  "demo": true,
+  "pages": [
+    "demo"
+  ],
+  "settings": {
+    "w_reader": 1.0,
+    "w_lm": 1.0,
+    "w_checker": 2.0,
+    "doubt_threshold": 1.0,
+    "lm": "seed_corpus.txt"
+  },
+  "rows": {
+    "reader only": {
+      "wer": 0.3888888888888889,
+      "fluent_but_wrong": 1.0,
+      "errors_flagged": 0.0,
+      "ref_words": 18
+    },
+    "+ candidate lookup": {
+      "wer": 0.4444444444444444,
+      "fluent_but_wrong": 0.0,
+      "errors_flagged": 1.0,
+      "ref_words": 18
+    },
+    "+ KenLM decoder": {
+      "wer": 0.0,
+      "fluent_but_wrong": 0.0,
+      "errors_flagged": 0.0,
+      "ref_words": 18
+    }
+  }
+}

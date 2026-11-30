@@ -1,0 +1,4 @@
+# Keep LF line endings in the repo so CI (Linux), Modal and teammates on any OS agree.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

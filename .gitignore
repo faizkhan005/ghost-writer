@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.hypothesis/
+
+# Models and big data (live on the Hugging Face Hub)
+out/
+*.onnx
+*.safetensors
+*.arpa
+*.bin
+
+# Local env
+.env
+
+# NOTE: .kiro/ must stay committed (Kiroween rule). Never add it here.

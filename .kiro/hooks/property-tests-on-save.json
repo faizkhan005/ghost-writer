@@ -1,0 +1,38 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "lookup-decoder-properties",
+      "description": "Run the candidate-lookup and context-decoder property tests whenever a lookup, LM or decoder file is saved (specs: candidate-lookup, context-decoder).",
+      "trigger": "PostFileSave",
+      "matcher": "backend[\\\\/]ghostwriter[\\\\/](lookup|lm|decoder)\\.py$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && python -m pytest -q -p no:cacheprovider tests/test_lookup_properties.py tests/test_decoder_properties.py"
+      },
+      "timeout": 180
+    },
+    {
+      "name": "intake-properties",
+      "description": "Run the page-intake property tests (every ink pixel in one box, stable intake) when intake.py is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "backend[\\\\/]ghostwriter[\\\\/]intake\\.py$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && python -m pytest -q -p no:cacheprovider tests/test_intake_properties.py"
+      },
+      "timeout": 120
+    },
+    {
+      "name": "checker-properties",
+      "description": "Run the reader-output and checker property tests (probabilities sum to 1, checker cannot invent) and the API tests when the reader, checker client, pipeline, API or review screen changes.",
+      "trigger": "PostFileSave",
+      "matcher": "backend[\\\\/]ghostwriter[\\\\/]((reader|doubt|pipeline|api)\\.py|web[\\\\/].*)$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && python -m pytest -q -p no:cacheprovider tests/test_reader_and_doubt_properties.py tests/test_api.py"
+      },
+      "timeout": 120
+    }
+  ]
+}
