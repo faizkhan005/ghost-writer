@@ -108,22 +108,37 @@ def main() -> None:
     model.save_pretrained(args.out)
     processor.save_pretrained(args.out)
     tokenizer.save_pretrained(args.out)
+    print(f"saved the trained reader to {args.out}")
 
-    # ONNX export for fast CPU inference in the API (component 4)
-    from optimum.onnxruntime import ORTModelForVision2Seq
-
-    onnx_dir = f"{args.out}-onnx"
-    ORTModelForVision2Seq.from_pretrained(args.out, export=True).save_pretrained(onnx_dir)
-    processor.save_pretrained(onnx_dir)
-    tokenizer.save_pretrained(onnx_dir)
-    print(f"saved {args.out} and {onnx_dir}. Next: python eval/reader_smoke.py --model {onnx_dir}")
-
+    # 1) Publish the PyTorch reader first: the app loads it directly
+    #    (GW_READER_MODEL=<repo>), and nothing after this can lose it.
     if args.push:
         from huggingface_hub import HfApi
 
-        HfApi().create_repo(args.push, exist_ok=True)
-        HfApi().upload_folder(folder_path=onnx_dir, repo_id=args.push)
+        api = HfApi()
+        api.create_repo(args.push, exist_ok=True)
+        api.upload_folder(folder_path=args.out, repo_id=args.push,
+                          ignore_patterns=["checkpoint-*", "runs/*", "*.pt", "*.pth"])
         print(f"pushed to https://huggingface.co/{args.push}")
+
+    # 2) Optional: ONNX export for faster CPU inference. A failure here is only a
+    #    warning (e.g. Colab's preinstalled diffusers can break optimum's exporter).
+    onnx_dir = f"{args.out}-onnx"
+    try:
+        from optimum.onnxruntime import ORTModelForVision2Seq
+
+        ORTModelForVision2Seq.from_pretrained(args.out, export=True).save_pretrained(onnx_dir)
+        processor.save_pretrained(onnx_dir)
+        tokenizer.save_pretrained(onnx_dir)
+        print(f"ONNX export saved to {onnx_dir}")
+        if args.push:
+            api.create_repo(f"{args.push}-onnx", exist_ok=True)
+            api.upload_folder(folder_path=onnx_dir, repo_id=f"{args.push}-onnx")
+            print(f"pushed ONNX to https://huggingface.co/{args.push}-onnx")
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: ONNX export skipped ({type(exc).__name__}: {exc}). "
+              f"The PyTorch reader in {args.out} is complete and usable.")
+    print(f"Next: python eval/reader_smoke.py --model {args.out} --device cuda --augment")
 
 
 if __name__ == "__main__":

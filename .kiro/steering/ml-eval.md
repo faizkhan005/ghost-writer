@@ -16,10 +16,20 @@ fileMatchPattern: ["backend/ghostwriter/reader.py", "backend/ghostwriter/decoder
 ## Leakage warning (found Nov 30)
 The base `grascii/gregg-vision-v0.2.1` was trained on gregg-preanniversary-words, so
 our word split's test words are NOT unseen by the base model or by any fine-tune of it.
-Base reader on 200 "held-out" clean words: Grascii top-1/top-5 not yet measured
-correctly (scoring bug, fixed), English recall@5 = 0.99. Treat clean-image reader scores
-as fit, not generalisation. Report `reader_smoke.py --augment` and, above all, WER on
-the keyed book pages. Say this plainly in the write-up.
+Treat clean-image reader scores as fit, not generalisation. Report
+`reader_smoke.py --augment` and, above all, WER on the keyed book pages. Say this
+plainly in the write-up.
+
+## Reader results so far (200 test-split words, Colab T4, Nov 30)
+| Reader | Images | Grascii top-1 | Grascii top-5 | English recall@5 |
+|---|---|---|---|---|
+| base gregg-vision-v0.2.1 | clean | 0.90 | 0.98 | 0.99 |
+| base gregg-vision-v0.2.1 | augmented (seed 7) | 0.25 | 0.41 | 0.64 |
+| fine-tuned | clean | pending | pending | pending |
+| fine-tuned | augmented (seed 7) | pending | pending | pending |
+
+The base reader is strong on clean dictionary images and weak under scan-like
+distortion: that gap is what the augmented fine-tune is for.
 
 ## Stroke spelling format
 The dataset writes `A-B-A-K`; the tokenizer splits on `-`, and decoding fuses tokens to
