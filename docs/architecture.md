@@ -10,14 +10,14 @@ and one Modal deploy, with no Node.js.
 | 1 | Review screen | `backend/ghostwriter/web/` (React, no build step, no Node) | served by the API | Works locally; clicked through in a browser |
 | 2 | Ghost Writer API | `backend/ghostwriter/api.py`, `pipeline.py`; deploy `backend/modal_app.py` | Modal CPU, sleeps when idle | Runs locally; API tests pass; not deployed |
 | 3 | Page intake | `backend/ghostwriter/intake.py` | inside the API | Done; property tests pass |
-| 4 | Word reader | `backend/ghostwriter/reader.py` | inside the API | Interface + gregg-vision wrapper written; fine-tuned model not yet trained |
+| 4 | Word reader | `backend/ghostwriter/reader.py` | inside the API | Fine-tuned v2 trained (Colab T4) and published as `faizanKhan11/gregg-vision-ghostwriter`; runs in PyTorch on CPU |
 | 5 | Candidate lookup | `backend/ghostwriter/lookup.py` | inside the API | Done; round trip 15,832 / 15,832 |
 | 6 | Sentence decoder | `backend/ghostwriter/lm.py`, `decoder.py` | inside the API | Done with the seed LM; KenLM 5-gram not yet built |
 | 7 | Doubt gate | `backend/ghostwriter/doubt.py` | inside the API | Done; property tests pass |
 | 8 | Checker | `checker_service/app.py` (vLLM, choice-constrained) | Modal L4, sleeps when idle | Written; not deployed or GPU-tested |
 | 9 | Result builder | `backend/ghostwriter/models.py` | inside the API | Done |
-| 10 | Model store | Hugging Face Hub (`--push` in training) | cloud | Pending the fine-tune |
-| 11 | Training notebook | `training/finetune_reader.py`, `training/build_kenlm.md` | Kaggle T4 | Written; not run |
+| 10 | Model store | Hugging Face Hub: `faizanKhan11/gregg-vision-ghostwriter` | cloud | Published Nov 30 |
+| 11 | Training notebook | `training/colab_reader.ipynb`, `finetune_reader.py`, `build_kenlm.md` | Colab T4 | Reader run done (9 min); KenLM not built |
 | 12 | Grascii MCP server | `backend/ghostwriter/mcp_server.py` (launcher `mcp/grascii-mcp/server.py`) | our laptops | Done; tools verified with an MCP client |
 | 13 | Kiro setup | `.kiro/`, `powers/gregg-shorthand/` | our laptops | Done |
 | 14 | CI pipeline | `.github/workflows/ci.yml` | GitHub Actions | Written; runs on first push |

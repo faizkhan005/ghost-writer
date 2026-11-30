@@ -18,8 +18,13 @@
     - _Requirements: 2.4, 2.5_
   - [x]* 4.2 Test: a tiny reader trained with our loss reads its labels (P-TRAIN-1), passing on transformers 4.51.3 and 5.24
     - _Requirements: 2.4_
-  - [ ] 4.3 Re-run the fine-tune into `reader-v2`; publish only if the gate passes
+  - [x] 4.3 Re-run the fine-tune into `reader-v2` and publish
+    - Distorted recall@5 0.64 → 0.99. Gate failed on its clean rule (greedy −8 points; beam top-1 −1 point);
+      published with `--force-push` by team decision. ONNX export not supported for this decoder; PyTorch on CPU.
     - _Requirements: 2.3, 2.5_
+
+- [ ] 4.4 Compare base vs fine-tuned reader in the ablation on the keyed pages; ship the lower WER
+  - _Requirements: 3.2_
 
 - [x] 5. Reader smoke eval script (`eval/reader_smoke.py`)
   - _Requirements: 3.1_

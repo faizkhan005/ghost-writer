@@ -33,3 +33,5 @@ task runs in Kiro. The first entry below was written by hand to record the initi
   Clean: top-1 0.90 → 0.89, top-5 0.98 → 0.98, recall@5 0.99 → 0.995.
 - Reading gate (greedy, 300 val words) failed on its clean rule: 0.937 → 0.857. Not uploaded
   automatically; decision recorded in ml-eval.md.
+- Team decision: publish anyway (`--force-push`). Live at huggingface.co/faizanKhan11/gregg-vision-ghostwriter.
+  ONNX export unsupported for this decoder; the app runs the reader in PyTorch on CPU.

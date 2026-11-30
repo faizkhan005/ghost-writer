@@ -9,7 +9,7 @@ inclusion: always
 | 1 Review screen | React 19 in plain JavaScript (ES modules + `htm`, no build step, no Node.js) | served by the API (FastAPI `StaticFiles`) |
 | 2 API | Python 3.11+, FastAPI | Modal CPU container that sleeps when idle |
 | 3 Page intake | OpenCV, NumPy | inside the API |
-| 4 Word reader | grascii/gregg-vision-v0.2.1 fine-tuned, ONNX via Optimum | inside the API |
+| 4 Word reader | `faizanKhan11/gregg-vision-ghostwriter` (gregg-vision-v0.2.1 fine-tuned), PyTorch on CPU; ONNX export optional (Optimum's exporter rejects this RoBERTa decoder) | inside the API |
 | 5 Candidate lookup | `grascii` (MIT) | inside the API |
 | 6 Sentence decoder | KenLM 5-gram + beam search (pure-Python Witten-Bell fallback) | inside the API |
 | 7 Doubt gate | plain Python | inside the API |
