@@ -22,6 +22,16 @@ from splits import split_of  # noqa: E402
 
 DATASET = "grascii/gregg-preanniversary-words"  # MIT; columns: image, grascii_normalized, longhand
 
+# CAVEAT: the base grascii/gregg-vision-v0.2.1 was trained on this same dataset, so
+# these "held-out" words are not new to it (or to anything fine-tuned from it). Clean
+# scores here measure fit, not generalisation. Use --augment for a fairer robustness
+# check, and the keyed book pages (eval/run_ablation.py) for the real result.
+
+
+def canonical(grascii: str) -> str:
+    """Stroke spelling without separators or spaces, upper case: A-B-A-K -> ABAK."""
+    return "".join(ch for ch in grascii.upper() if ch not in "- ")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -29,6 +39,8 @@ def main() -> int:
     ap.add_argument("--model", default=None)
     ap.add_argument("--device", default="cpu", help="cuda on Colab/Kaggle for PyTorch models")
     ap.add_argument("--tag", default="", help="suffix for the results file, e.g. base or finetuned")
+    ap.add_argument("--augment", action="store_true",
+                    help="distort the test images like a real scan (tilt, scale, stroke width, blur, noise)")
     args = ap.parse_args()
     try:
         from datasets import load_dataset
@@ -47,15 +59,27 @@ def main() -> int:
     reader = GreggVisionReader(args.model or s.reader_model, top_k=5, device=args.device)
     lookup = CandidateLookup(s.dictionaries, 1, 10)
     crops = [np.array(r["image"].convert("L")) for r in test]
+    if args.augment:  # scan-like distortions the model has not seen on these words
+        import random
+
+        sys.path.insert(0, str(ROOT / "training"))
+        from finetune_reader import augment
+
+        rng = random.Random(7)  # fixed, so base and fine-tuned see the same distortions
+        crops = [augment(c, rng) for c in crops]
     guesses = reader.read(crops)
     top1 = top5 = recall5 = 0
     for r, g in zip(test, guesses):
-        spellings = [x.grascii for x in g]
-        top1 += bool(spellings) and spellings[0] == r["grascii_normalized"].upper()
-        top5 += r["grascii_normalized"].upper() in spellings
+        # The dataset writes strokes with hyphens (A-B-A-K); the model's tokenizer
+        # drops them when it decodes (ABAK). Compare both without separators.
+        target = canonical(r["grascii_normalized"])
+        spellings = [canonical(x.grascii) for x in g]
+        top1 += bool(spellings) and spellings[0] == target
+        top5 += target in spellings
         recall5 += normalize_word(r["longhand"]) in {c.word for c in lookup.candidates(g)}
     n = len(test)
-    out = {"model": args.model or s.reader_model, "n": n, "grascii_top1": top1 / n,
+    out = {"model": args.model or s.reader_model, "augmented": args.augment, "n": n,
+           "grascii_top1": top1 / n,
            "grascii_top5": top5 / n, "english_recall_at5": recall5 / n}
     print(json.dumps(out, indent=2))
     (ROOT / "eval" / "results").mkdir(parents=True, exist_ok=True)

@@ -13,6 +13,19 @@ fileMatchPattern: ["backend/ghostwriter/reader.py", "backend/ghostwriter/decoder
 - Tune `GW_W_READER`, `GW_W_LM`, `GW_W_CHECKER` and `GW_DOUBT_THRESHOLD` on validation
   pages only.
 
+## Leakage warning (found Nov 30)
+The base `grascii/gregg-vision-v0.2.1` was trained on gregg-preanniversary-words, so
+our word split's test words are NOT unseen by the base model or by any fine-tune of it.
+Base reader on 200 "held-out" clean words: Grascii top-1/top-5 not yet measured
+correctly (scoring bug, fixed), English recall@5 = 0.99. Treat clean-image reader scores
+as fit, not generalisation. Report `reader_smoke.py --augment` and, above all, WER on
+the keyed book pages. Say this plainly in the write-up.
+
+## Stroke spelling format
+The dataset writes `A-B-A-K`; the tokenizer splits on `-`, and decoding fuses tokens to
+`ABAK`. Compare spellings without separators (`reader_smoke.canonical`). Training labels
+may keep the hyphens.
+
 ## Metrics
 - Reader (QR-1): Grascii exact match top-1 and top-5; English recall@5 after lookup.
 - Pages (QR-2): WER per system in the ablation, plus:
