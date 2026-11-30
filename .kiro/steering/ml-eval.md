@@ -25,8 +25,19 @@ plainly in the write-up.
 |---|---|---|---|---|
 | base gregg-vision-v0.2.1 | clean | 0.90 | 0.98 | 0.99 |
 | base gregg-vision-v0.2.1 | augmented (seed 7) | 0.25 | 0.41 | 0.64 |
-| fine-tuned | clean | pending | pending | pending |
-| fine-tuned | augmented (seed 7) | pending | pending | pending |
+| fine-tune v1 (label-shift bug) | clean | 0.02 | 0.11 | 0.13 |
+| fine-tune v1 (label-shift bug) | augmented (seed 7) | 0.00 | 0.055 | 0.08 |
+| fine-tune v2 | clean | pending | pending | pending |
+| fine-tune v2 | augmented (seed 7) | pending | pending | pending |
+
+## Label-shift bug (found Nov 30)
+transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
+loss, so v1 learned to predict the token after the right one (it read ABOLESH as
+AOOLESH) while its eval loss still fell to 0.19. Rules from now on:
+- Train only with `finetune_reader.seq2seq_loss` (one explicit shift), never with
+  `labels=` passed to the model. Test: `backend/tests/test_training_loss.py`.
+- Judge a reader by READING (generate) scores, never by loss alone. The training script
+  measures reading before and after and refuses to upload a reader that got worse.
 
 The base reader is strong on clean dictionary images and weak under scan-like
 distortion: that gap is what the augmented fine-tune is for.

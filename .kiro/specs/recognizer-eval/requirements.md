@@ -15,6 +15,8 @@ honestly. Source: FR-3, QR-1, QR-2, QR-6; architecture doc "Training and evaluat
 1. THE SYSTEM SHALL split gregg-preanniversary-words 90/5/5 by English word, so test outlines are never seen in training.
 2. THE SYSTEM SHALL train with rotation up to 5°, scale 0.8–1.2, stroke thickening and thinning, Gaussian blur and paper texture.
 3. THE SYSTEM SHALL export the trained reader to ONNX and publish it to the Hugging Face Hub (model store).
+4. WHEN the reader is trained THE SYSTEM SHALL score each output position against its own label, so the trained reader reads every stroke in order. (P-TRAIN-1)
+5. WHEN a fine-tuned reader reads validation words worse than the base reader THE SYSTEM SHALL not publish it.
 
 ## Requirement 3: Evaluation
 #### Acceptance criteria

@@ -17,3 +17,12 @@ task runs in Kiro. The first entry below was written by hand to record the initi
   htm), served by FastAPI at `/`. One service, one deploy, no build step.
 - Files: `backend/ghostwriter/web/`, `api.py` (StaticFiles mount), `modal_app.py`, CI.
 - Requirements: review-screen 1.1–3.3 clicked through in a browser; new API test for `/`.
+
+## 2026-11-30 Reader fine-tune, first run (Colab T4)
+- Base reader, 200 test words: exact top-1 0.90 clean / 0.25 distorted; English recall@5 0.99 / 0.64.
+- Fine-tune v1 trained in ~5 min with falling loss (0.34 → 0.19) but read at 0.02: transformers
+  4.51 shifted the labels twice. Reproduced on a tiny model; fixed with our own loss.
+- Added P-TRAIN-1 (`backend/tests/test_training_loss.py`, passes on 4.51.3 and 5.24) and a
+  reading gate that blocks upload of a worse reader (recognizer-eval 2.4, 2.5).
+- Tests: 31 passing locally (the 3 training tests skip in CI without torch).
+- Open: re-run into `reader-v2`.

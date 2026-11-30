@@ -12,8 +12,14 @@
   - Written; not yet run on Kaggle
   - _Requirements: 2.1, 2.2, 2.3_
 
-- [ ] 4. Run the fine-tune on Kaggle T4 and publish the ONNX reader
+- [x] 4. First fine-tune run (Colab T4, Nov 30): trained, but read at 0.02 (label-shift bug)
   - _Requirements: 2.3_
+  - [x] 4.1 Own loss with one explicit shift; reading gate before upload
+    - _Requirements: 2.4, 2.5_
+  - [x]* 4.2 Test: a tiny reader trained with our loss reads its labels (P-TRAIN-1), passing on transformers 4.51.3 and 5.24
+    - _Requirements: 2.4_
+  - [ ] 4.3 Re-run the fine-tune into `reader-v2`; publish only if the gate passes
+    - _Requirements: 2.3, 2.5_
 
 - [x] 5. Reader smoke eval script (`eval/reader_smoke.py`)
   - _Requirements: 3.1_
