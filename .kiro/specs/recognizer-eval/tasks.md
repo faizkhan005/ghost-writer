@@ -36,10 +36,11 @@
   - Unseen phrases, right word in list 0.763 → 0.813 (ensemble with v2: 0.833)
   - _Requirements: 1.1, 3.1_
 
-- [ ] 4.6 Fine-tune v3: words + 70% phrases, `prepare()` in training, bitonal augmentation; gate on held-out phrases
+- [x] 4.6 Fine-tune v3: words + 70% phrases, `prepare()` in training, bitonal augmentation; gate on held-out phrases
   - [x] Script and notebook ready; full script smoke-tested on CPU (`--smoke`)
-  - [ ] Run on Colab; target right word in list ≥ 0.90 on `phrases_test`
-  - _Requirements: 2.2, 2.5, 3.1_
+  - [x] Trained on the team's RTX 4060 (11 min); gate passed. Held-out phrases, right word in list 0.767 → 0.937
+  - [ ] Publish to the Hugging Face Hub (needs `huggingface-cli login` on the laptop)
+  - _Requirements: 2.2, 2.3, 2.5, 3.1_
 
 - [x] 5. Reader smoke eval script (`eval/reader_smoke.py`)
   - _Requirements: 3.1_

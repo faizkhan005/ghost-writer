@@ -1,0 +1,11 @@
+{
+  "model": "C:\\Users\\faiza\\gw-models\\reader-v3",
+  "dataset": "phrases_test",
+  "augmented": false,
+  "top_k": 10,
+  "max_candidates": 20,
+  "n": 700,
+  "grascii_top1": 0.6242857142857143,
+  "grascii_top5": 0.8842857142857142,
+  "english_recall_at5": 0.9371428571428572
+}

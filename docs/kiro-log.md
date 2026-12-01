@@ -52,3 +52,9 @@ task runs in Kiro. The first entry below was written by hand to record the initi
 - v3 training: words + 70% of phrases (phrase split 70/10/20 in `eval/splits.py`), `prepare()`
   in training, bitonal scan augmentation, gate on the 20% held-out phrases. Smoke-tested the
   whole script on CPU first (caught a removed `warmup_ratio` option and a missing package).
+
+## 2026-12-01 Reader v3 trained on a laptop RTX 4060
+- 19,093 training pictures, 8 epochs, 11 minutes; eval loss 0.24 → 0.15; gate passed.
+- 701 held-out phrases (never trained on): right word in candidate list 0.767 → 0.937,
+  exact top-5 0.66 → 0.88, top-1 0.39 → 0.62. Words unchanged at 0.995.
+- Windows fix: data loading stays in-process on Windows (workers cannot receive closures).

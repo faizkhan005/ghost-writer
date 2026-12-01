@@ -1,0 +1,11 @@
+{
+  "model": "grascii/gregg-vision-v0.2.1",
+  "dataset": "phrases_test",
+  "augmented": false,
+  "top_k": 10,
+  "max_candidates": 20,
+  "n": 700,
+  "grascii_top1": 0.3942857142857143,
+  "grascii_top5": 0.6628571428571428,
+  "english_recall_at5": 0.7671428571428571
+}

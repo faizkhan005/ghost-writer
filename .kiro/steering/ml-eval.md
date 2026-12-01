@@ -66,9 +66,19 @@ list" caps the pipeline. Training-free changes, 300 unseen phrases, base + prepa
 | base + v2 ensemble | 0.833 | 6.7 |
 | base + 2 rescaled reads + v2 | 0.843 | 7.3 |
 
-Next: v3 fine-tune (`--phrases`): words + 70% of phrases, `prepare()` in training,
-bitonal scan augmentation, gate and report on the 20% held-out phrases
-(`reader_smoke.py --dataset phrases_test`). Target: right word in list ≥ 0.90.
+## Fine-tune v3 (Dec 1, RTX 4060 laptop, 11 min) — the reader to ship
+Words + 70% of phrases (×2), `prepare()` in training, bitonal scan augmentation.
+Scored with the app's settings (top-10 spellings, list ≤ 20). `phrases_test` = 701
+held-out phrases no reader trained on; words = 200 test-split words.
+
+| Reader | phrases_test: right word in list | top-5 | top-1 | words: right word in list | top-1 |
+|---|---|---|---|---|---|
+| base | 0.767 | 0.663 | 0.394 | 0.995 | 0.835 |
+| **v3** | **0.937** | **0.884** | **0.624** | **0.995** | 0.785 |
+| base + v3 ensemble | 0.929 | 0.884 | 0.619 | 1.000 | 0.835 |
+
+Gate (greedy, 300 each): held-out phrases 0.393 → 0.623, val words 0.850 → 0.817: passed.
+Decision: v3 is the reader. Target (≥ 0.90 right word in list on unseen outlines) met.
 
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's

@@ -224,7 +224,9 @@ def main() -> None:
         learning_rate=args.lr, num_train_epochs=args.epochs, warmup_steps=warmup, fp16=torch.cuda.is_available(),
         eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, load_best_model_at_end=True,
         metric_for_best_model="eval_loss", predict_with_generate=False, remove_unused_columns=False,
-        prediction_loss_only=True, report_to=[], dataloader_num_workers=0 if args.smoke else 2,
+        # Windows worker processes cannot receive the set_transform closures: load in-process there.
+        prediction_loss_only=True, report_to=[],
+        dataloader_num_workers=0 if (args.smoke or sys.platform == "win32") else 2,
         max_steps=2 if args.smoke else -1,
     )
     resume = args.resume and any(Path(args.out).glob("checkpoint-*"))
