@@ -16,7 +16,7 @@ from .doubt import Checker, ModalChecker, NullChecker, apply_vote, collect, vali
 from .lm import load_lm
 from .lookup import CandidateLookup
 from .models import Candidate, FixRequest, LineResult, PageResult, ReaderGuess, WordResult
-from .reader import GreggVisionReader, Reader, StaticReader
+from .reader import Reader, StaticReader, build_reader
 
 
 @dataclass
@@ -42,7 +42,7 @@ class GhostWriter:
         s = s or Settings()
         if reader is None:
             reader = (StaticReader([]) if s.reader == "static"
-                      else GreggVisionReader(s.reader_model, top_k=s.reader_top_k))
+                      else build_reader(s.reader_model, top_k=s.reader_top_k))
         lookup = CandidateLookup(s.dictionaries, s.uncertainty, s.max_candidates)
         decoder = Decoder(load_lm(s.lm_path), DecoderWeights(s.w_reader, s.w_lm, s.w_checker),
                           beam_size=s.beam_size, doubt_threshold=s.doubt_threshold)

@@ -42,33 +42,39 @@ def main() -> int:
     ap.add_argument("--tag", default="", help="suffix for the results file, e.g. base or finetuned")
     ap.add_argument("--augment", action="store_true",
                     help="distort the test images like a real scan (tilt, scale, stroke width, blur, noise)")
-    ap.add_argument("--dataset", choices=["words", "phrases"], default="words",
-                    help="phrases = the 1924 phrase-book outlines, unseen by both readers")
+    ap.add_argument("--dataset", choices=["words", "phrases", "phrases_test"], default="words",
+                    help="phrases = a sample of all 1924 phrase-book outlines (unseen by v1/v2 readers); "
+                         "phrases_test = the 20%% held out from every reader, including v3 (the honest benchmark)")
+    ap.add_argument("--top-k", type=int, default=10, help="stroke spellings per outline (the app uses 10)")
+    ap.add_argument("--max-candidates", type=int, default=20, help="candidate list size (the app uses 20)")
     args = ap.parse_args()
     try:
         from datasets import load_dataset
 
         from ghostwriter.config import Settings
         from ghostwriter.lookup import CandidateLookup, normalize_word
-        from ghostwriter.reader import GreggVisionReader
+        from ghostwriter.reader import build_reader
     except ImportError as exc:
         print(f"reader-smoke skipped: {exc}. Install backend[reader] and datasets.")
         return 0
 
     s = Settings()
     if args.dataset == "phrases":
-        # Never used for training or testing by the base model or our fine-tune:
-        # a genuinely unseen check (different book, joined multi-word outlines).
         ds = load_dataset(PHRASES, split="train")
         import random
 
         idx = sorted(random.Random(1924).sample(range(len(ds)), min(args.n, len(ds))))
+    elif args.dataset == "phrases_test":
+        from splits import phrase_split_of
+
+        ds = load_dataset(PHRASES, split="train")
+        idx = [i for i, w in enumerate(ds["longhand"]) if phrase_split_of(w) == "test"][: args.n]
     else:
         ds = load_dataset(DATASET, split="train")
         idx = [i for i, w in enumerate(ds["longhand"]) if split_of(w) == "test"][: args.n]
     test = [ds[i] for i in idx]  # decode only the images we score
-    reader = GreggVisionReader(args.model or s.reader_model, top_k=5, device=args.device)
-    lookup = CandidateLookup(s.dictionaries, 1, 10)
+    reader = build_reader(args.model or s.reader_model, top_k=args.top_k, device=args.device)
+    lookup = CandidateLookup(s.dictionaries, 1, args.max_candidates)
     crops = [np.array(r["image"].convert("L")) for r in test]
     if args.augment:  # scan-like distortions the model has not seen on these words
         import random
@@ -89,7 +95,8 @@ def main() -> int:
         top5 += target in spellings
         recall5 += normalize_word(r["longhand"]) in {c.word for c in lookup.candidates(g)}
     n = len(test)
-    out = {"model": args.model or s.reader_model, "dataset": args.dataset, "augmented": args.augment, "n": n,
+    out = {"model": args.model or s.reader_model, "dataset": args.dataset, "augmented": args.augment,
+           "top_k": args.top_k, "max_candidates": args.max_candidates, "n": n,
            "grascii_top1": top1 / n,
            "grascii_top5": top5 / n, "english_recall_at5": recall5 / n}
     print(json.dumps(out, indent=2))

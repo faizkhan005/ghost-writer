@@ -16,15 +16,17 @@ def _env(name: str, default: str) -> str:
 class Settings:
     # Component 4: "gregg-vision" (HF / local checkpoint) or "static" (demo + tests)
     reader: str = field(default_factory=lambda: _env("READER", "gregg-vision"))
+    # One HF model id, or several separated by commas for an ensemble.
     reader_model: str = field(default_factory=lambda: _env("READER_MODEL", "grascii/gregg-vision-v0.2.1"))
-    reader_top_k: int = field(default_factory=lambda: int(_env("READER_TOP_K", "5")))
+    # 10 spellings per outline: on unseen phrases, right word in list 0.763 (top-5) -> 0.813.
+    reader_top_k: int = field(default_factory=lambda: int(_env("READER_TOP_K", "10")))
 
     # Component 5
     dictionaries: list[str] = field(
         default_factory=lambda: _env("DICTIONARIES", ":preanniversary :preanniversary-phrases").split()
     )
     uncertainty: int = field(default_factory=lambda: int(_env("UNCERTAINTY", "1")))
-    max_candidates: int = field(default_factory=lambda: int(_env("MAX_CANDIDATES", "10")))
+    max_candidates: int = field(default_factory=lambda: int(_env("MAX_CANDIDATES", "20")))
 
     # Component 6: a KenLM .arpa/.bin file, or a plain-text corpus for the built-in backoff LM
     lm_path: str = field(

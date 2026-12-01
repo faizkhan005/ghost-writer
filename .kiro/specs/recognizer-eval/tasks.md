@@ -32,8 +32,14 @@
 - [ ] 4.4 Compare base vs fine-tuned reader in the ablation on the keyed pages; ship the lower WER
   - _Requirements: 3.2_
 
-- [ ] 4.6 Optional: fine-tune v3 with `prepare()` in training and phrase outlines added, judged on held-out phrases
-  - _Requirements: 2.2, 3.1_
+- [x] 4.7 Training-free recall: top-10 spellings, list ≤ 20 (default), optional reader ensemble (`EnsembleReader`)
+  - Unseen phrases, right word in list 0.763 → 0.813 (ensemble with v2: 0.833)
+  - _Requirements: 1.1, 3.1_
+
+- [ ] 4.6 Fine-tune v3: words + 70% phrases, `prepare()` in training, bitonal augmentation; gate on held-out phrases
+  - [x] Script and notebook ready; full script smoke-tested on CPU (`--smoke`)
+  - [ ] Run on Colab; target right word in list ≥ 0.90 on `phrases_test`
+  - _Requirements: 2.2, 2.5, 3.1_
 
 - [x] 5. Reader smoke eval script (`eval/reader_smoke.py`)
   - _Requirements: 3.1_

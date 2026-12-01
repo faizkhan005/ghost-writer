@@ -54,6 +54,22 @@ On the words test split it is near-neutral (recall@5 0.99 for both readers).
 Decision: ship the BASE reader with preparation until keyed book pages say otherwise.
 Lesson: judge a reader on data from a different source than its training data.
 
+## Candidate recall is the ceiling (Dec 1)
+The decoder and checker can only CHOOSE from the candidate list, so "right word in
+list" caps the pipeline. Training-free changes, 300 unseen phrases, base + prepare:
+
+| Change | Right word in list | Avg list |
+|---|---|---|
+| top-5 spellings, list ≤ 10 (old default) | 0.763 | 3.8 |
+| **top-10 spellings, list ≤ 20 (new default)** | **0.813** | 6.6 |
+| + uncertainty 2 | 0.823 | 8.2 |
+| base + v2 ensemble | 0.833 | 6.7 |
+| base + 2 rescaled reads + v2 | 0.843 | 7.3 |
+
+Next: v3 fine-tune (`--phrases`): words + 70% of phrases, `prepare()` in training,
+bitonal scan augmentation, gate and report on the 20% held-out phrases
+(`reader_smoke.py --dataset phrases_test`). Target: right word in list ≥ 0.90.
+
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
 loss, so v1 learned to predict the token after the right one (it read ABOLESH as

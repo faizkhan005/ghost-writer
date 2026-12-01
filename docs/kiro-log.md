@@ -45,3 +45,10 @@ task runs in Kiro. The first entry below was written by hand to record the initi
 - Finding: fine-tune v2 generalises worse than the base; its "augmented" win was
   in-distribution (same augment function). Base reader is the default.
 - Property test P-READER-2 (`test_reader_prepare.py`); suite: 34 passing.
+
+## 2026-12-01 Raising candidate recall toward 90%
+- Training-free: top-10 spellings and a 20-word list are now the default (unseen phrases
+  0.763 → 0.813); `EnsembleReader` merges readers (base + v2: 0.833).
+- v3 training: words + 70% of phrases (phrase split 70/10/20 in `eval/splits.py`), `prepare()`
+  in training, bitonal scan augmentation, gate on the 20% held-out phrases. Smoke-tested the
+  whole script on CPU first (caught a removed `warmup_ratio` option and a missing package).
