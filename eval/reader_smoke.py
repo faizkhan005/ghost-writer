@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 from splits import split_of  # noqa: E402
 
 DATASET = "grascii/gregg-preanniversary-words"  # MIT; columns: image, grascii_normalized, longhand
+PHRASES = "grascii/gregg-preanniversary-phrases"  # MIT; 3,477 joined phrase outlines, same columns
 
 # CAVEAT: the base grascii/gregg-vision-v0.2.1 was trained on this same dataset, so
 # these "held-out" words are not new to it (or to anything fine-tuned from it). Clean
@@ -41,6 +42,8 @@ def main() -> int:
     ap.add_argument("--tag", default="", help="suffix for the results file, e.g. base or finetuned")
     ap.add_argument("--augment", action="store_true",
                     help="distort the test images like a real scan (tilt, scale, stroke width, blur, noise)")
+    ap.add_argument("--dataset", choices=["words", "phrases"], default="words",
+                    help="phrases = the 1924 phrase-book outlines, unseen by both readers")
     args = ap.parse_args()
     try:
         from datasets import load_dataset
@@ -53,8 +56,16 @@ def main() -> int:
         return 0
 
     s = Settings()
-    ds = load_dataset(DATASET, split="train")
-    idx = [i for i, w in enumerate(ds["longhand"]) if split_of(w) == "test"][: args.n]
+    if args.dataset == "phrases":
+        # Never used for training or testing by the base model or our fine-tune:
+        # a genuinely unseen check (different book, joined multi-word outlines).
+        ds = load_dataset(PHRASES, split="train")
+        import random
+
+        idx = sorted(random.Random(1924).sample(range(len(ds)), min(args.n, len(ds))))
+    else:
+        ds = load_dataset(DATASET, split="train")
+        idx = [i for i, w in enumerate(ds["longhand"]) if split_of(w) == "test"][: args.n]
     test = [ds[i] for i in idx]  # decode only the images we score
     reader = GreggVisionReader(args.model or s.reader_model, top_k=5, device=args.device)
     lookup = CandidateLookup(s.dictionaries, 1, 10)
@@ -78,7 +89,7 @@ def main() -> int:
         top5 += target in spellings
         recall5 += normalize_word(r["longhand"]) in {c.word for c in lookup.candidates(g)}
     n = len(test)
-    out = {"model": args.model or s.reader_model, "augmented": args.augment, "n": n,
+    out = {"model": args.model or s.reader_model, "dataset": args.dataset, "augmented": args.augment, "n": n,
            "grascii_top1": top1 / n,
            "grascii_top5": top5 / n, "english_recall_at5": recall5 / n}
     print(json.dumps(out, indent=2))

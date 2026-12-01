@@ -1,0 +1,9 @@
+{
+  "model": "faizanKhan11/gregg-vision-ghostwriter",
+  "dataset": "words",
+  "augmented": false,
+  "n": 200,
+  "grascii_top1": 0.87,
+  "grascii_top5": 0.98,
+  "english_recall_at5": 0.99
+}

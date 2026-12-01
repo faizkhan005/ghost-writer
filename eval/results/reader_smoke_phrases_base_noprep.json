@@ -1,0 +1,9 @@
+{
+  "model": "grascii/gregg-vision-v0.2.1",
+  "dataset": "phrases",
+  "augmented": false,
+  "n": 300,
+  "grascii_top1": 0.01,
+  "grascii_top5": 0.06,
+  "english_recall_at5": 0.3466666666666667
+}

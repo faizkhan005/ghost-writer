@@ -23,8 +23,17 @@
       published with `--force-push` by team decision. ONNX export not supported for this decoder; PyTorch on CPU.
     - _Requirements: 2.3, 2.5_
 
+- [x] 4.5 Unseen check: 300 phrase-book outlines (`reader_smoke.py --dataset phrases`)
+  - Found bitonal, tight-cropped images read badly (recall@5 0.35); added crop preparation
+    (training margin + soften bitonal): base 0.76, fine-tuned 0.62. Base reader is the default.
+  - [x]* Property test P-READER-2 (`test_reader_prepare.py`)
+  - _Requirements: 1.4, 3.1_
+
 - [ ] 4.4 Compare base vs fine-tuned reader in the ablation on the keyed pages; ship the lower WER
   - _Requirements: 3.2_
+
+- [ ] 4.6 Optional: fine-tune v3 with `prepare()` in training and phrase outlines added, judged on held-out phrases
+  - _Requirements: 2.2, 3.1_
 
 - [x] 5. Reader smoke eval script (`eval/reader_smoke.py`)
   - _Requirements: 3.1_

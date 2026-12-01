@@ -53,6 +53,36 @@ def normalize(scored: Sequence[tuple[str, float]], top_k: int) -> list[ReaderGue
     return [ReaderGuess(grascii=g, prob=e / z) for (g, _), e in zip(kept, exps)]
 
 
+# Measured on gregg-preanniversary-words (the reader's training images): the
+# outline fills ~93% of the frame's width and ~86% of its height.
+MARGIN_X, MARGIN_Y = 0.035, 0.07
+
+
+def prepare(crop: np.ndarray) -> np.ndarray:
+    """Make any word picture look like the reader's training images.
+
+    1. Crop tight to the ink, then add the training images' relative margin
+       (intake's fixed padding, or none at all, both differ from training).
+    2. Soften pure black-and-white pictures (bitonal book scans) with a light
+       blur: training images have anti-aliased edges.
+    On 100 unseen phrase-book outlines (bitonal, tight-cropped) this raised
+    English recall@5 from 0.34; see docs/kiro-log.md for the measurements.
+    """
+    import cv2
+
+    gray = crop if crop.ndim == 2 else cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
+    bitonal = len(np.unique(gray)) <= 2  # judged on the input: cropping can drop grey edge pixels
+    ys, xs = np.nonzero(gray < 128)
+    if len(ys):
+        gray = gray[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    h, w = gray.shape
+    px, py = max(1, round(w * MARGIN_X / (1 - 2 * MARGIN_X))), max(1, round(h * MARGIN_Y / (1 - 2 * MARGIN_Y)))
+    gray = cv2.copyMakeBorder(gray, py, py, px, px, cv2.BORDER_CONSTANT, value=255)
+    if bitonal:
+        gray = cv2.GaussianBlur(gray, (3, 3), 0.8)
+    return gray
+
+
 class StaticReader:
     """Returns pre-set guesses in order. ``guesses[i]`` is used for the i-th crop."""
 
@@ -75,10 +105,11 @@ class GreggVisionReader:
     """Wraps the gregg-vision model card's inference recipe, with beam search
     returning ``top_k`` sequences and their scores."""
 
-    def __init__(self, model_id: str, top_k: int = 5, device: str = "cpu"):
+    def __init__(self, model_id: str, top_k: int = 5, device: str = "cpu", normalize_crops: bool = True):
         from transformers import AutoImageProcessor, AutoTokenizer
 
         self.top_k = top_k
+        self.normalize_crops = normalize_crops
         self.processor = AutoImageProcessor.from_pretrained(model_id)
         self.tokenizer = AutoTokenizer.from_pretrained(model_id)
         local = Path(model_id)
@@ -99,6 +130,8 @@ class GreggVisionReader:
         results: list[list[ReaderGuess]] = []
         for start in range(0, len(crops), batch_size):
             batch = [c if c.ndim == 2 else c[..., 0] for c in crops[start : start + batch_size]]
+            if self.normalize_crops:
+                batch = [prepare(c) for c in batch]
             # Same call as the model card: processor(np.array([grayscale])) per image.
             pixel_values = torch.cat(
                 [self.processor(np.array([c]), return_tensors="pt").pixel_values for c in batch]

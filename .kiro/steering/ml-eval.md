@@ -36,6 +36,24 @@ rule (−8 points > 5); the beam top-5 test above shows −1 point clean and +54
 augmented top-5. The keyed book pages decide which reader ships (run the ablation
 with both).
 
+## Unseen check: phrase-book outlines (Dec 1) — the honest reader benchmark
+`reader_smoke.py --dataset phrases --n 300`: 1924 phrase-book outlines that NO reader was
+trained or tested on (different book, joined outlines, bitonal, tight-cropped).
+The "augmented" benchmark above is NOT a fair before/after: the fine-tune was trained
+with the same `augment()` function, so it is in-distribution for v2.
+
+| Reader | Crop preparation | Grascii top-1 | top-5 | English recall@5 |
+|---|---|---|---|---|
+| base | off | 0.01 | 0.06 | 0.35 |
+| fine-tune v2 | off | 0.01 | 0.07 | 0.34 |
+| **base** | **on** | **0.44** | **0.64** | **0.76** |
+| fine-tune v2 | on | 0.11 | 0.26 | 0.62 |
+
+Crop preparation (`reader.prepare`): training-image margin + soften bitonal pictures.
+On the words test split it is near-neutral (recall@5 0.99 for both readers).
+Decision: ship the BASE reader with preparation until keyed book pages say otherwise.
+Lesson: judge a reader on data from a different source than its training data.
+
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
 loss, so v1 learned to predict the token after the right one (it read ABOLESH as

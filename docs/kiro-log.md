@@ -35,3 +35,13 @@ task runs in Kiro. The first entry below was written by hand to record the initi
   automatically; decision recorded in ml-eval.md.
 - Team decision: publish anyway (`--force-push`). Live at huggingface.co/faizanKhan11/gregg-vision-ghostwriter.
   ONNX export unsupported for this decoder; the app runs the reader in PyTorch on CPU.
+
+## 2026-12-01 Unseen-data check and crop preparation
+- New benchmark: 300 outlines from the 1924 phrase book (never trained or tested on).
+  Both readers read them badly as-is (recall@5 ~0.35). Diagnosis by ablation: the images are
+  bitonal (2 grey levels vs ~5 in training) and cropped with no margin.
+- Added `reader.prepare()`: training-image margin + soften bitonal crops. Base reader on
+  unseen phrases: recall@5 0.35 → 0.76, top-1 0.01 → 0.44. Fine-tune v2: 0.62.
+- Finding: fine-tune v2 generalises worse than the base; its "augmented" win was
+  in-distribution (same augment function). Base reader is the default.
+- Property test P-READER-2 (`test_reader_prepare.py`); suite: 34 passing.
