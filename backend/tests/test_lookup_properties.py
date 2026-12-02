@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from ghostwriter.lookup import normalize_word
+from ghostwriter.lookup import inflect, load_brief_forms, normalize_word
 from ghostwriter.models import ReaderGuess
 
 DICT_DIR = Path(grascii.__file__).parent / "dictionary" / "preanniversary"
@@ -54,6 +54,46 @@ def test_candidates_deterministic_bounded_unique(lookup, raw):
     assert len(a) <= lookup.max_candidates
     assert len({c.word for c in a}) == len(a)
     assert [c.base_score for c in a] == sorted((c.base_score for c in a), reverse=True)
+
+
+BRIEF_FORMS = load_brief_forms()
+SINGLE_WORDS = [(g, e) for g, e in ENTRIES if e.isalpha() and len(e) >= 3 and "\\" not in g]
+
+
+def test_brief_forms_present():
+    """The commonest words the 1916 dictionary leaves out are covered."""
+    words = {w for _, w in BRIEF_FORMS}
+    assert {"a", "and", "in", "is", "was", "are", "be", "by", "at", "had", "him"} <= words
+
+
+@pytest.mark.property
+@given(st.sampled_from(BRIEF_FORMS))
+def test_brief_form_round_trip(lookup, entry):
+    """P-LOOKUP-4 / FR-4: WHEN a brief form's Grascii is read THE SYSTEM SHALL
+    offer that word."""
+    grascii, word = entry
+    assert normalize_word(word) in {c.word for c in lookup.candidates([ReaderGuess(grascii=grascii, prob=1.0)])} | {
+        normalize_word(t) for _, t in lookup.search(grascii, uncertainty=0)}
+
+
+@pytest.mark.property
+@given(st.sampled_from(SINGLE_WORDS), st.sampled_from([("S", "s"), ("D", "ed"), ("'", "ing")]))
+def test_ending_round_trip(lookup, entry, ending):
+    """P-LOOKUP-4 / FR-4: WHEN a dictionary word's Grascii is read with a 1916
+    ending stroke (S plural, D past, ' -ing dot) THE SYSTEM SHALL offer the
+    inflected word among all its matches."""
+    grascii, english = entry
+    mark, suffix = ending
+    want = inflect(english, suffix)
+    assert want in {normalize_word(t) for _, t, _ in lookup._matches(grascii + mark)}
+
+
+def test_inflect_spelling():
+    assert [inflect(w, "s") for w in ("sister", "box", "story", "day")] == ["sisters", "boxes", "stories", "days"]
+    assert [inflect(w, "ed") for w in ("settle", "rest", "stop", "open", "carry")] == [
+        "settled", "rested", "stopped", "opened", "carried"]
+    assert [inflect(w, "ing") for w in ("set", "curl", "make", "see", "die")] == [
+        "setting", "curling", "making", "seeing", "dying"]
 
 
 def test_write_example(lookup):

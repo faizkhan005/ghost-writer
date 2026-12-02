@@ -17,6 +17,10 @@ fileMatchPattern: ["backend/ghostwriter/lookup.py", "backend/tests/test_lookup_*
 - Dictionaries: `:preanniversary` (1916 words) and `:preanniversary-phrases` (1924
   phrase book, joined outlines like "at this time"). `:anniversary` (1930) is a
   later-dialect path, out of scope for the demo.
+- The 1916 dictionary lists base words only and leaves out most brief forms (a, and,
+  in, was, is, are, be, by, at, had ...). Brief forms come from
+  `ghostwriter/data/brief_forms_1916.tsv` (exact match only); endings are added in
+  lookup: plural +S, past +D/+T, -ing +' (the -ing dot).
 - Uncertainty 0 = exact strokes; 1 = similar strokes (our default); 2 = loose.
 - Known upstream bug (grascii 0.11.0): spellings containing `\` crash its regex
   builder. `CandidateLookup` serves exact matches from its own index to work around it.

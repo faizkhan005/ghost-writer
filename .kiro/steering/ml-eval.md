@@ -113,6 +113,25 @@ connected literary prose. Full pipeline (intake → reader → lookup → seed-L
 - Honest claim for the write-up: strong on dictionary/phrase-book outlines, weak on
   connected text from other books. Doubt shading flagged 245 of 326 words on this page.
 
+## In-scope page: Alice in Wonderland (1919, 1916 plates), p.3 left column (Dec 2)
+`data/test_pages/alice-1919-p3-left`: 10 lines, 60 key words. Hosted app (base reader,
+Qwen checker on, Modal): WER 0.867; it read quotes/periods as words and could not output
+was/and/in/a. Same page locally, seed-LM decoder, NO checker:
+
+| Code | Reader | Alice WER | right word in a list | Rip Van Winkle WER | in a list |
+|---|---|---|---|---|---|
+| before (8f9e4c1) | base | 0.817 | 0.63 | 0.837 | 0.75 |
+| after: punctuation + brief forms + endings | base | **0.700** | **0.87** | 0.824 | 0.82 |
+| before (8f9e4c1) | v3 | 0.750 | 0.73 | 0.810 | 0.76 |
+| after | v3 | **0.650** | **0.90** | **0.778** | 0.83 |
+
+- Brief forms matched at edit distance 1 first: lists filled with us/we/i/be and WER ROSE
+  (Alice base 0.850, v3 0.767). Exact-only brief forms gave the table above.
+- Hosted (checker on) 0.867 vs local no-checker 0.817 on the same code and reader: on this
+  one page the checker did not help. Measure the checker row on more pages before claiming it.
+- Remaining: "once or twice" lost to "youngsters" (an ending candidate); "begining" (both
+  spellings offered, the seed LM knows neither); two-column pages need one upload per column.
+
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
 loss, so v1 learned to predict the token after the right one (it read ABOLESH as

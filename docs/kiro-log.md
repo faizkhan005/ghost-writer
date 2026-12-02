@@ -68,3 +68,13 @@ task runs in Kiro. The first entry below was written by hand to record the initi
   finding and word grouping; now 21 lines / 326 outlines. Fixed a 4-px line-spacing bug.
 - Full pipeline WER: base 0.837, v3 0.810; oracle WER 0.598; only 52% of key words appear in
   any candidate list. Reading on this printing is the bottleneck. Recorded in ml-eval.md.
+
+## 2026-12-02 Hosting, an in-scope test page, punctuation and brief forms
+- Qwen checker deployed to Modal from GitHub Actions (`deploy-checker`); the app gets its own
+  button (`deploy-app-modal`). Hugging Face Docker Spaces now need a paid plan: dropped.
+- New test page in scope: Alice in Wonderland (1919), plates "conformed to the 1916
+  Preanniversary Manual", p.3 left column, key = Carroll's text. Hosted app: WER 0.867.
+- Intake drops printed punctuation by shape (P-INTAKE-3). Lookup adds 79 brief forms
+  derived from the 1924 phrase book and the 1916 endings (+S, +D/T, +') (P-LOOKUP-4).
+  Alice WER (v3, no checker) 0.750 → 0.650; right word in a list 0.73 → 0.90.
+- Tests: 40 passing.

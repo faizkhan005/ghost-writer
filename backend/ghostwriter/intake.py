@@ -12,14 +12,22 @@ Each connected stroke belongs to the line its centre falls in; strokes that
 overlap or nearly touch horizontally form one outline. Each word picture keeps
 only that outline's own strokes, never a neighbour's tail.
 
+Printed punctuation is not shorthand: periods, quotation marks and the small
+"x" used as a question/full stop are dropped before reading, else the reader
+turns them into words ("ox", "ellipsis"). Real Gregg brief forms can be almost
+as small, so marks are told apart by SHAPE, not size alone: a mark made only of
+tick-sized strokes, a pair of side-by-side ticks (quotes), or a small crossed "x".
+Dropped marks are listed in ``Segmentation.marks`` and removed from ``ink``.
+
 Spec: .kiro/specs/page-intake
 Properties (tests/test_intake_properties.py):
   P-INTAKE-1  every ink pixel lands in exactly one word                (FR-2)
   P-INTAKE-2  re-deskewing an already straight page changes no box     (stable intake)
+  P-INTAKE-3  adding punctuation marks next to outlines changes no outline box
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -69,6 +77,7 @@ class Segmentation:
     angle: float  # degrees we rotated by
     lines: list[LineBox]
     labels: np.ndarray | None = None  # int32 word id per ink pixel, -1 elsewhere
+    marks: list[BBox] = field(default_factory=list)  # punctuation dropped from ``ink``
 
     def crop(self, word: WordBox, pad: int = 4) -> np.ndarray:
         """Word picture for the reader: only this outline's strokes (plus their
@@ -241,6 +250,32 @@ def line_bands(ink: np.ndarray, line_gap: int | None = None) -> list[tuple[int, 
     return [(a, b) for a, b in zip(edges, edges[1:]) if b > a]
 
 
+def _is_x_mark(mask: np.ndarray) -> bool:
+    """A small hand-set "x": two thin crossing strokes, so there is ink near all
+    four corners of its box and in the middle, but the box is mostly empty.
+    (A slash reaches two corners, a circle none, a filled blob is not mostly empty.)"""
+    h, w = mask.shape
+    if h < 5 or w < 5 or not 0.6 <= w / h <= 1.7 or mask.mean() > 0.5:
+        return False
+    rh, rw = max(1, h // 4), max(1, w // 4)
+    corners = (mask[:rh, :rw], mask[:rh, -rw:], mask[-rh:, :rw], mask[-rh:, -rw:])
+    middle = mask[h // 2 - rh // 2 : h // 2 + rh // 2 + 1, w // 2 - rw // 2 : w // 2 + rw // 2 + 1]
+    return all(c.any() for c in corners) and bool(middle.any())
+
+
+def _quote_pairs(cands: list[int], stats: np.ndarray, cents: np.ndarray, tick: int) -> set[int]:
+    """Opening/closing quotes: two tick-sized strokes side by side at the same height."""
+    found: set[int] = set()
+    cands = sorted(cands, key=lambda i: cents[i][0])
+    for a, b in zip(cands, cands[1:]):
+        if a in found:
+            continue
+        dx, dy = cents[b][0] - cents[a][0], abs(cents[b][1] - cents[a][1])
+        if 0 < dx <= 1.8 * tick and dy <= 0.6 * tick:
+            found.update((a, b))
+    return found
+
+
 def segment(gray: np.ndarray, deskew: bool = True,
             line_gap: int | None = None, word_gap: int | None = None) -> Segmentation:
     ink = binarize(gray)
@@ -259,12 +294,20 @@ def segment(gray: np.ndarray, deskew: bool = True,
     min_area = max(3, int(0.0008 * typical * typical))
     keep = stats[:, cv2.CC_STAT_AREA] >= min_area
     keep[0] = False
-    ink = keep[comp] & ink
+
+    # Punctuation. A "tick" is the size of a printed dot or quote stroke.
+    tick = max(4, int(round(0.1 * typical)))
+    w_, h_, a_ = stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT], stats[:, cv2.CC_STAT_AREA]
+    tiny = np.maximum(w_, h_) <= tick
+    is_mark = np.zeros(n, bool)
+    # Quote strokes print a little bigger than dots (Alice 1919: 16-25 px at tick 20).
+    strokes = [int(i) for i in np.nonzero(keep & (np.maximum(w_, h_) <= 1.3 * tick))[0]]
+    is_mark[list(_quote_pairs(strokes, stats, cents, tick))] = True
 
     # Each stroke belongs to the line its centre falls in.
     starts = np.array([a for a, _ in bands])
     per_line: list[list[int]] = [[] for _ in bands]
-    for i in np.nonzero(keep)[0]:
+    for i in np.nonzero(keep & ~is_mark)[0]:
         li = int(np.clip(np.searchsorted(starts, cents[i][1], side="right") - 1, 0, len(bands) - 1))
         per_line[li].append(int(i))
 
@@ -289,6 +332,15 @@ def segment(gray: np.ndarray, deskew: bool = True,
                 right = x1
         words = []
         for g in groups:
+            if all(tiny[i] for i in g):  # periods, colons, commas: only tick-sized strokes
+                is_mark[g] = True
+                continue
+            if len(g) == 1 and max(w_[g[0]], h_[g[0]]) <= 2.5 * tick:
+                i = g[0]
+                x, y = stats[i][cv2.CC_STAT_LEFT], stats[i][cv2.CC_STAT_TOP]
+                if _is_x_mark(comp[y : y + h_[i], x : x + w_[i]] == i):
+                    is_mark[i] = True
+                    continue
             xs0 = min(stats[i][cv2.CC_STAT_LEFT] for i in g)
             ys0 = min(stats[i][cv2.CC_STAT_TOP] for i in g)
             xs1 = max(stats[i][cv2.CC_STAT_LEFT] + stats[i][cv2.CC_STAT_WIDTH] for i in g)
@@ -296,6 +348,10 @@ def segment(gray: np.ndarray, deskew: bool = True,
             word_of[g] = next_id
             words.append(WordBox(x=int(xs0), y=int(ys0), w=int(xs1 - xs0), h=int(ys1 - ys0), id=next_id))
             next_id += 1
-        lines.append(LineBox(y=y0, h=y1 - y0, words=tuple(words)))
+        if words:
+            lines.append(LineBox(y=y0, h=y1 - y0, words=tuple(words)))
+    marks = [BBox(x=int(stats[i][cv2.CC_STAT_LEFT]), y=int(stats[i][cv2.CC_STAT_TOP]),
+                  w=int(w_[i]), h=int(h_[i])) for i in np.nonzero(is_mark)[0]]
+    ink = keep[comp] & ~is_mark[comp] & ink
     labels = np.where(ink, word_of[comp], -1).astype(np.int32)
-    return Segmentation(image=gray, ink=ink, angle=angle, lines=lines, labels=labels)
+    return Segmentation(image=gray, ink=ink, angle=angle, lines=lines, labels=labels, marks=marks)

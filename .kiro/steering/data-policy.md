@@ -15,3 +15,5 @@ inclusion: always
 - The demo page in `data/demo/` uses drawn strokes and hand-keyed reader guesses. Say so
   whenever it is shown; never present it as a measured result.
 - Credit Grascii (MIT) in the README and the video.
+- Derived data (`backend/ghostwriter/data/brief_forms_1916.tsv`) is built only from the
+  Grascii dictionaries by a script in `scripts/`; never from test-page keys.

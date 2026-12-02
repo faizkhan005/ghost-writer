@@ -20,6 +20,16 @@
   - `mcp/grascii-mcp/server.py`
   - _Requirements: 3.1_
 
+- [x] 4.1 Fill the 1916 dictionary's two gaps (found on the Alice 1919 test page)
+  - Brief forms (was, and, in, a ...) are not in the dictionary: 77 derived from the 1924
+    phrase book by phrase subtraction ("Was The" OSTH − "the" TH = OS), 2 hand-added (a, an);
+    `scripts/build_brief_forms.py` → `backend/ghostwriter/data/brief_forms_1916.tsv`.
+    Exact match only (fuzzy brief forms flooded the lists and raised WER).
+  - Endings: plural +S, past +D/+T, -ing +' measured on the dictionary's own pairs;
+    a spelling with an ending also looks up its base (+0.25 penalty).
+  - [x]* 4.2 Property tests: brief-form and base+ending round trips (P-LOOKUP-4)
+  - _Requirements: 1.1_
+
 - [ ] 5. Report the `\` bug upstream to grascii/grascii with the three failing entries
 
 - [ ] 6. Measure English recall@5 after lookup with the fine-tuned reader (see recognizer-eval)

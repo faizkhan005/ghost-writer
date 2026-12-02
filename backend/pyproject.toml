@@ -33,7 +33,7 @@ ghostwriter-grascii-mcp = "ghostwriter.mcp_server:main"
 include = ["ghostwriter*"]
 
 [tool.setuptools.package-data]
-ghostwriter = ["web/*", "web/components/*"]
+ghostwriter = ["web/*", "web/components/*", "data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

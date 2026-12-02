@@ -7,21 +7,92 @@ Score of one candidate = log(reader prob) - LOOKUP_PENALTY * edit distance
 between the guessed spelling and the dictionary spelling. An exact dictionary
 match costs nothing; fuzzier matches found at uncertainty 1-2 cost more.
 
+The 1916 dictionary has two gaps, both filled from the 1916 system itself:
+- Brief forms: the commonest words (was, and, in, a ...) are taught in the manual,
+  not listed in the dictionary. `data/brief_forms_1916.tsv` holds them, derived
+  from the 1924 phrase book (scripts/build_brief_forms.py).
+- Endings: the dictionary lists base words only (22 plural pairs in 15,832 words).
+  Its own pairs show plural = +S, past = +D or +T, -ing = +' (the -ing dot), so a
+  spelling with one of those endings also looks up its base and offers the
+  inflected word, at INFLECTION_PENALTY extra.
+
 Spec: .kiro/specs/candidate-lookup
 Properties (tests/test_lookup_properties.py):
   P-LOOKUP-1  round trip: searching any dictionary entry's Grascii returns that word (FR-4)
   P-LOOKUP-2  same input twice -> same candidates (deterministic)
   P-LOOKUP-3  at most max_candidates, sorted by score, no duplicate words
+  P-LOOKUP-4  round trip for every brief form and for base+ending spellings
 """
 from __future__ import annotations
 
 import math
 from functools import lru_cache
+from pathlib import Path
 from typing import Iterable
 
 from .models import Candidate, ReaderGuess
 
 LOOKUP_PENALTY = 0.5
+INFLECTION_PENALTY = 0.25
+BRIEF_FORMS_FILE = Path(__file__).resolve().parent / "data" / "brief_forms_1916.tsv"
+# Endings as the 1916 dictionary writes them (measured on its own base/inflected pairs).
+ENDINGS = (("S", "s"), ("D", "ed"), ("T", "ed"), ("'", "ing"))
+VOWELS = set("aeiou")
+
+
+def load_brief_forms(path: Path = BRIEF_FORMS_FILE) -> list[tuple[str, str]]:
+    """(grascii, word) pairs from the brief-form file; [] if it is missing."""
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            out.append((parts[0].strip().upper(), parts[1].strip()))
+    return out
+
+
+def inflections(word: str, ending: str) -> list[str]:
+    """inflect(), plus the doubled-consonant spelling for longer words ending
+    consonant-vowel-consonant, where English depends on stress (begin -> beginning,
+    visit -> visiting): both are offered and the decoder's context decides."""
+    main = inflect(word, ending)
+    if not main:
+        return []
+    w = word.lower()
+    if (ending in ("ed", "ing") and len(w) > 4 and w[-1] not in VOWELS | set("wxy")
+            and w[-2] in VOWELS and w[-3] not in VOWELS):
+        return [main, w + w[-1] + ending]
+    return [main]
+
+
+def inflect(word: str, ending: str) -> str | None:
+    """Regular English spelling of word + ending ("s", "ed", "ing"); None for phrases."""
+    w = word.lower()
+    if not w.isalpha() or len(w) < 2:
+        return None
+    # stop -> stopped, but open -> opened: double only short words starting with a consonant
+    cvc = (len(w) <= 4 and w[0] not in VOWELS and w[-1] not in VOWELS | set("wxy")
+           and w[-2] in VOWELS and w[-3:-2] not in VOWELS)
+    if ending == "s":
+        if w.endswith(("s", "x", "z", "ch", "sh")):
+            return w + "es"
+        return w[:-1] + "ies" if w[-1] == "y" and w[-2] not in VOWELS else w + "s"
+    if ending == "ed":
+        if w.endswith("e"):
+            return w + "d"
+        if w[-1] == "y" and w[-2] not in VOWELS:
+            return w[:-1] + "ied"
+        return w + w[-1] + "ed" if cvc else w + "ed"
+    if ending == "ing":
+        if w.endswith("ie"):
+            return w[:-2] + "ying"
+        if w.endswith("e") and not w.endswith(("ee", "ye", "oe")):
+            return w[:-1] + "ing"
+        return w + w[-1] + "ing" if cvc else w + "ing"
+    return None
 
 
 def edit_distance(a: str, b: str) -> int:
@@ -53,6 +124,10 @@ class CandidateLookup:
         self.max_candidates = max_candidates
         self._search = lru_cache(maxsize=8192)(self._search_uncached)
         self._exact = self._build_exact_index()
+        self.brief_forms = load_brief_forms()
+        for g, w in self.brief_forms:
+            if w not in self._exact.setdefault(g, []):
+                self._exact[g].append(w)
 
     def _build_exact_index(self) -> dict[str, list[str]]:
         """grascii -> translations, straight from the dictionary files.
@@ -91,6 +166,9 @@ class CandidateLookup:
             results = []
         for r in results:
             seen.setdefault((r.entry.grascii, r.entry.translation), None)
+        # Brief forms match exactly only: they are one or two strokes long, so "one
+        # stroke off" would put them in nearly every list (measured: WER rose on
+        # both book pages when they matched at edit distance 1).
         return tuple(seen)
 
     def search(self, grascii: str, uncertainty: int | None = None) -> list[tuple[str, str]]:
@@ -103,15 +181,28 @@ class CandidateLookup:
         return [r.entry.grascii for r in (self._reverse.sorted_search(reverse=word) or [])]
 
     # ------------------------------------------------------------ candidates
+    def _matches(self, grascii: str) -> list[tuple[str, str, float]]:
+        """(dictionary grascii, english, penalty) for one spelling, with endings."""
+        g = grascii.strip().upper()
+        out = [(dg, t, LOOKUP_PENALTY * edit_distance(g, dg.upper())) for dg, t in self.search(g)]
+        for mark, ending in ENDINGS:
+            stem = g[: -len(mark)]
+            if not g.endswith(mark) or len(stem) < 1:
+                continue
+            for dg, t in self.search(stem):
+                pen = LOOKUP_PENALTY * edit_distance(stem, dg.upper()) + INFLECTION_PENALTY
+                for word in inflections(t, ending):
+                    out.append((dg + mark, word, pen))
+        return out
+
     def candidates(self, guesses: Iterable[ReaderGuess]) -> list[Candidate]:
         best: dict[str, Candidate] = {}
         for guess in guesses:
             if guess.prob <= 0:
                 continue
             log_p = math.log(guess.prob)
-            for dict_grascii, translation in self.search(guess.grascii):
+            for dict_grascii, translation, penalty in self._matches(guess.grascii):
                 word = normalize_word(translation)
-                penalty = LOOKUP_PENALTY * edit_distance(guess.grascii.upper(), dict_grascii.upper())
                 score = log_p - penalty
                 src = f"reader:{guess.grascii}->dict:{dict_grascii}"
                 old = best.get(word)

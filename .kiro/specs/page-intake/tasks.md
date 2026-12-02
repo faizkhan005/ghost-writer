@@ -29,8 +29,19 @@
     taken after the first zero crossing.
   - _Requirements: 2.3, 2.4, 2.5_
 
-- [ ] 5.1 Drop punctuation marks (small isolated dots) so they are not read as words
+- [x] 5.1 Drop punctuation marks so they are not read as words
+  - The hosted app read Alice's quotes, period and "x" as "[?]", "ox", "ellipsis".
+    Dropped by SHAPE (brief forms like "so she was" are nearly as small): groups made only
+    of tick-sized strokes, side-by-side tick pairs (quotes, also inside word boxes), and
+    small crossed "x" marks. Listed in `Segmentation.marks`, removed from the ink.
+  - Alice p.3 left: 10 marks dropped, 49 outlines kept; Rip Van Winkle: 32 marks (periods
+    and "=" hyphens), no outline lost; demo and sample pages unchanged.
+  - [x]* 5.2 Property test: punctuation between outlines changes no outline box (P-INTAKE-3)
   - _Requirements: 2.4_
+
+- [ ] 5.3 Two-column pages: split at the column rule before finding lines (Alice prints
+  two columns; today each column must be uploaded on its own)
+  - _Requirements: 2.3_
 
 - [ ] 6. Manual word-box fix in the review screen (fallback if cutting fails)
   - _Requirements: 2.4_

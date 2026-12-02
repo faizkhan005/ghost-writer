@@ -65,6 +65,62 @@ def test_intake_is_idempotent(page):
     assert first.lines == second.lines
 
 
+@st.composite
+def pages_with_punctuation(draw):
+    """(clean page, same page with printed punctuation in the gaps between outlines)."""
+    n_lines = draw(st.integers(1, 3))
+    clean = np.full((60 + 70 * n_lines, 600), 255, np.uint8)
+    y = 30
+    gaps = []
+    for _ in range(n_lines):
+        x = 20
+        for _ in range(draw(st.integers(2, 6))):
+            w, h = draw(st.integers(10, 60)), draw(st.integers(14, 30))
+            gap = draw(st.integers(30, 50))
+            if x + w + gap >= 580:
+                break
+            cv2.rectangle(clean, (x, y), (x + w - 1, y + h - 1), 0, -1)
+            gaps.append((x + w + gap // 2, y + 8))
+            x += w + gap
+        y += 70
+    marked = clean.copy()
+    for cx, cy in gaps[:-1]:
+        kind = draw(st.sampled_from(["dot", "quotes", "none"]))
+        if kind == "dot":
+            cv2.rectangle(marked, (cx - 1, cy - 1), (cx + 1, cy + 1), 0, -1)
+        elif kind == "quotes":
+            cv2.rectangle(marked, (cx - 3, cy - 2), (cx - 2, cy + 1), 0, -1)
+            cv2.rectangle(marked, (cx + 1, cy - 2), (cx + 2, cy + 1), 0, -1)
+    return clean, marked
+
+
+@pytest.mark.property
+@given(pages_with_punctuation())
+def test_punctuation_changes_no_outline(pages):
+    """P-INTAKE-3 / FR-2: WHEN printed punctuation (dots, quotation marks) sits
+    between outlines THE SYSTEM SHALL drop it and leave every outline box as it
+    is on the same page without punctuation."""
+    clean, marked = pages
+    a, b = intake.segment(clean), intake.segment(marked)
+    assert [w for line in a.lines for w in line.words] == [w for line in b.lines for w in line.words]
+    assert not a.marks
+    assert not np.any(b.ink & (clean > 127))  # nothing of the punctuation is left as ink
+
+
+def test_real_page_drops_only_punctuation():
+    """Alice (1919) p.3 left column: 4 quotation marks, a period and an "x" are
+    dropped; the 49 outlines, including the tiny brief forms "so she was", stay."""
+    from pathlib import Path
+
+    page = Path(__file__).resolve().parents[2] / "data" / "test_pages" / "alice-1919-p3-left" / "page.png"
+    if not page.exists():
+        pytest.skip("test page not present")
+    seg = intake.segment(intake.load_gray(page.read_bytes()))
+    assert sum(len(line.words) for line in seg.lines) == 49
+    assert len(seg.marks) == 10
+    assert [len(w) for w in [seg.lines[-1].words]] == [6]
+
+
 def test_detects_real_skew():
     page = np.full((400, 800), 255, np.uint8)
     for row in range(5):
