@@ -26,6 +26,8 @@
   - _Requirements: 1.1–3.3_
 
 - [ ] 8. Deploy: `modal deploy backend/modal_app.py` (API and screen together)
+  - GitHub Actions button `deploy-app-modal`; settings baked in at deploy time (no Modal
+    secret). Hugging Face Docker Spaces now need a paid plan, so the app lives on Modal.
   - _Requirements: 1.1_
 
 - [ ] 9. Check upload of a real page, keyboard-only use, and read aloud

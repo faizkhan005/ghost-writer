@@ -22,7 +22,8 @@
   - `checker_service/app.py` (written; not yet deployed or run on a GPU)
   - _Requirements: 2.1, 2.3, 4.2_
 
-- [ ] 6. Deploy: `modal deploy checker_service/app.py`; run `modal run checker_service/app.py::smoke`
+- [x] 6. Deploy: `modal deploy checker_service/app.py`; run `modal run checker_service/app.py::smoke`
+  - Deployed Dec 2 from GitHub Actions (`deploy-checker` button), no laptop install.
   - _Requirements: 2.3, 4.2_
 
 - [ ] 7. Tune the doubt threshold on validation pages (target 10–20% of words doubtful)

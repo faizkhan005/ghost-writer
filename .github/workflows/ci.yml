@@ -55,4 +55,4 @@ jobs:
 
   # Deploys are separate manual workflows:
   #   deploy-checker.yml  -> Qwen checker on Modal (GPU)
-  #   deploy-app-hf.yml   -> app + review screen + reader on a Hugging Face Space (CPU)
+  #   deploy-app-modal.yml -> app + review screen + reader on Modal (CPU)
