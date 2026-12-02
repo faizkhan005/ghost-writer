@@ -25,6 +25,13 @@ def main() -> int:
     ap.add_argument("--update", action="store_true", help="store current WER as the baseline")
     args = ap.parse_args()
     demo = not any((ROOT / "data" / "test_pages").glob("*/key.txt"))
+    if not demo:
+        try:  # keyed pages need the real reader; lightweight CI has no torch
+            import torch  # noqa: F401
+            import transformers  # noqa: F401
+        except ImportError:
+            print("keyed pages found, but torch/transformers are not installed: checking the demo page instead")
+            demo = True
     res = run(demo=demo, use_checker=False)
     wer = res["rows"][SYSTEM]["wer"]
     base_file = RESULTS / ("baseline_demo.json" if demo else "baseline.json")

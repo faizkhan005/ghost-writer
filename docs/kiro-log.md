@@ -61,3 +61,10 @@ task runs in Kiro. The first entry below was written by hand to record the initi
 - Overfitting checks: no image leakage; with all text/stroke overlaps removed v3 still 0.937;
   train/held-out gap 5 points; holds 0.93–0.95 under four distortions it never trained on
   (base 0.61–0.76). Open: other books (keyed pages).
+
+## 2026-12-01 First keyed page from another book: Rip Van Winkle (1914)
+- Found on the Internet Archive; key = Irving's public-domain text (Wikisource).
+- Intake merged 22 lines into 6 (no blank rows between lines on real pages). Rewrote line
+  finding and word grouping; now 21 lines / 326 outlines. Fixed a 4-px line-spacing bug.
+- Full pipeline WER: base 0.837, v3 0.810; oracle WER 0.598; only 52% of key words appear in
+  any candidate list. Reading on this printing is the bottleneck. Recorded in ml-eval.md.

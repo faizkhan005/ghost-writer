@@ -20,9 +20,17 @@
 - [x] 4. Upload limits in the API (`/read`: 400 on bad image, 413 over 15 MB)
   - _Requirements: 1.2, 1.3_
 
-- [ ] 5. Tune `line_gap` / `word_gap` on the first real test page
-  - Measure how much WER comes from merged or split outlines (Nov 30 go/no-go)
-  - _Requirements: 2.4, 2.5_
+- [x] 5. Real book page (Rip Van Winkle 1914, p. 3): first version merged 22 lines into 6
+  - Rewrote line finding (line spacing from the row profile's autocorrelation, cut at the
+    thinnest row between line centres) and word grouping (connected strokes assigned to
+    lines by centre; overlapping or nearly touching strokes form one outline; word crops
+    keep only their own strokes). Result: 21 lines, 326 outlines; demo and samples unchanged.
+  - Bug found on the way: line spacing estimated as 4 px (autocorrelation's first lag); now
+    taken after the first zero crossing.
+  - _Requirements: 2.3, 2.4, 2.5_
+
+- [ ] 5.1 Drop punctuation marks (small isolated dots) so they are not read as words
+  - _Requirements: 2.4_
 
 - [ ] 6. Manual word-box fix in the review screen (fallback if cutting fails)
   - _Requirements: 2.4_

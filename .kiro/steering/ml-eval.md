@@ -97,6 +97,22 @@ Decision: v3 is the reader. Target (≥ 0.90 right word in list on unseen outlin
 - Not yet tested: other books and printings. All phrases come from the 1924 phrase
   book; keyed pages from different books are the remaining out-of-source test.
 
+## First out-of-source page: Rip Van Winkle (1914), printed page 3 (Dec 1)
+`data/test_pages/rip-van-winkle-1914-p3`: 21 lines, 326 outlines, ~410 key words of
+connected literary prose. Full pipeline (intake → reader → lookup → seed-LM decoder):
+
+| Reader | WER | Oracle WER (best choice from the lists) |
+|---|---|---|
+| base | 0.837 | – |
+| v3 | **0.810** | **0.598** |
+
+- Only 52% of the passage's distinct words appear in ANY candidate list on the page
+  (vs 94% right-word-in-list on phrase-book outlines). Reading is the main bottleneck on
+  this printing; the decoder adds ~21 points on top (seed LM is business letters).
+- The checker cannot help where the right word is not in the list.
+- Honest claim for the write-up: strong on dictionary/phrase-book outlines, weak on
+  connected text from other books. Doubt shading flagged 245 of 326 words on this page.
+
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
 loss, so v1 learned to predict the token after the right one (it read ABOLESH as

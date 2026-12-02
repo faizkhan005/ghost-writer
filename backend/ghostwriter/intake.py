@@ -1,12 +1,21 @@
 """Component 3 - Page intake (OpenCV).
 
-Straighten the scan, find lines by row projection, then cut each line into
-words at the wide gaps printed Gregg leaves between outlines.
+Straighten the scan, find the text lines, then group connected strokes into
+outlines (one shorthand word each).
+
+Lines are found from the page's rhythm: the line spacing is measured from the
+row profile, each line's centre is a peak, and lines are split at the thinnest
+row between two centres. (Real book pages have no blank rows between lines:
+tall outlines reach into the next line. The first version needed blank rows
+and merged a 22-line page from the 1914 Rip Van Winkle into 6 lines.)
+Each connected stroke belongs to the line its centre falls in; strokes that
+overlap or nearly touch horizontally form one outline. Each word picture keeps
+only that outline's own strokes, never a neighbour's tail.
 
 Spec: .kiro/specs/page-intake
 Properties (tests/test_intake_properties.py):
-  P-INTAKE-1  every ink pixel lands in exactly one word box        (FR-2)
-  P-INTAKE-2  re-deskewing an already straight page changes no box (stable intake)
+  P-INTAKE-1  every ink pixel lands in exactly one word                (FR-2)
+  P-INTAKE-2  re-deskewing an already straight page changes no box     (stable intake)
 """
 from __future__ import annotations
 
@@ -33,6 +42,7 @@ class WordBox:
     y: int
     w: int
     h: int
+    id: int = -1  # this word's value in Segmentation.labels
 
     def bbox(self) -> BBox:
         return BBox(x=self.x, y=self.y, w=self.w, h=self.h)
@@ -55,13 +65,19 @@ class LineBox:
 @dataclass
 class Segmentation:
     image: np.ndarray  # deskewed grayscale page, uint8
-    ink: np.ndarray  # boolean ink mask of ``image``
+    ink: np.ndarray  # boolean ink mask of ``image`` (specks removed)
     angle: float  # degrees we rotated by
     lines: list[LineBox]
+    labels: np.ndarray | None = None  # int32 word id per ink pixel, -1 elsewhere
 
     def crop(self, word: WordBox, pad: int = 4) -> np.ndarray:
-        """Word picture for the reader: grayscale, white padding around the ink."""
-        crop = self.image[word.y : word.y + word.h, word.x : word.x + word.w]
+        """Word picture for the reader: only this outline's strokes (plus their
+        anti-aliased edge), everything else white, with white padding."""
+        crop = self.image[word.y : word.y + word.h, word.x : word.x + word.w].copy()
+        if self.labels is not None and word.id >= 0:
+            own = self.labels[word.y : word.y + word.h, word.x : word.x + word.w] == word.id
+            keep = cv2.dilate(own.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+            crop[~keep] = 255
         return cv2.copyMakeBorder(crop, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255)
 
 
@@ -176,6 +192,55 @@ def cut_words(ink_band: np.ndarray, word_gap: int | None = None) -> list[tuple[i
     return _merge_runs(runs, word_gap - 1)
 
 
+def line_pitch(profile: np.ndarray) -> float | None:
+    """Distance between text lines, from the autocorrelation of the row profile."""
+    h = len(profile)
+    p = profile.astype(np.float64) - profile.mean()
+    if not p.any():
+        return None
+    ac = np.correlate(p, p, "full")[h - 1 :]
+    # The autocorrelation always falls away from lag 0; the line spacing is the
+    # first real peak after it first drops below zero (not the largest small lag).
+    below = np.nonzero(ac[1:] < 0)[0]
+    if len(below) == 0:
+        return None
+    lo, hi = int(below[0]) + 1, max(5, h // 2)
+    if hi <= lo + 2:
+        return None
+    k = int(np.argmax(ac[lo:hi])) + lo
+    return float(k) if ac[k] > 0.15 * ac[0] else None
+
+
+def line_bands(ink: np.ndarray, line_gap: int | None = None) -> list[tuple[int, int]]:
+    """Row bands [y0, y1), one per text line.
+
+    Pages with blank rows between lines keep the blank-row bands. Dense pages
+    (any band taller than ~1.5 line spacings) are split at the thinnest row
+    between consecutive line centres instead.
+    """
+    blank_row_bands = find_lines(ink, line_gap)
+    if len(blank_row_bands) == 0:
+        return []
+    profile = ink.sum(axis=1).astype(np.float64)
+    pitch = line_pitch(profile)
+    if pitch is None or max(e - s for s, e in blank_row_bands) <= 1.5 * pitch:
+        return blank_row_bands
+    k = max(3, int(0.3 * pitch)) | 1
+    smooth = np.convolve(profile, np.ones(k) / k, mode="same")
+    r, floor = max(1, int(0.4 * pitch)), 0.2 * smooth.max()
+    peaks: list[int] = []
+    for y in range(len(smooth)):
+        if smooth[y] >= floor and smooth[y] == smooth[max(0, y - r) : y + r + 1].max():
+            if not peaks or y - peaks[-1] > r:
+                peaks.append(y)
+    if len(peaks) <= 1:
+        return blank_row_bands
+    rows = np.nonzero(profile)[0]
+    cuts = [int(a + np.argmin(smooth[a:b])) for a, b in zip(peaks, peaks[1:])]
+    edges = [int(rows[0])] + cuts + [int(rows[-1]) + 1]
+    return [(a, b) for a, b in zip(edges, edges[1:]) if b > a]
+
+
 def segment(gray: np.ndarray, deskew: bool = True,
             line_gap: int | None = None, word_gap: int | None = None) -> Segmentation:
     ink = binarize(gray)
@@ -183,13 +248,54 @@ def segment(gray: np.ndarray, deskew: bool = True,
     if angle:
         gray = rotate(gray, -angle)
         ink = binarize(gray)
+    bands = line_bands(ink, line_gap)
+    if not bands:
+        return Segmentation(image=gray, ink=ink, angle=angle, lines=[],
+                            labels=np.full(ink.shape, -1, np.int32))
+    typical = float(np.median([b - a for a, b in bands]))
+
+    # Connected strokes; scanner specks are not ink.
+    n, comp, stats, cents = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    min_area = max(3, int(0.0008 * typical * typical))
+    keep = stats[:, cv2.CC_STAT_AREA] >= min_area
+    keep[0] = False
+    ink = keep[comp] & ink
+
+    # Each stroke belongs to the line its centre falls in.
+    starts = np.array([a for a, _ in bands])
+    per_line: list[list[int]] = [[] for _ in bands]
+    for i in np.nonzero(keep)[0]:
+        li = int(np.clip(np.searchsorted(starts, cents[i][1], side="right") - 1, 0, len(bands) - 1))
+        per_line[li].append(int(i))
+
+    gap = word_gap - 1 if word_gap is not None else max(2, int(0.08 * typical))
+    word_of = np.full(n, -1, np.int32)
     lines: list[LineBox] = []
-    for y0, y1 in find_lines(ink, line_gap):
-        band = ink[y0:y1]
+    next_id = 0
+    for (y0, y1), comps in zip(bands, per_line):
+        if not comps:
+            continue
+        comps.sort(key=lambda i: (stats[i][cv2.CC_STAT_LEFT], stats[i][cv2.CC_STAT_TOP]))
+        groups: list[list[int]] = []
+        right = -10**9
+        for i in comps:
+            x0 = stats[i][cv2.CC_STAT_LEFT]
+            x1 = x0 + stats[i][cv2.CC_STAT_WIDTH]
+            if groups and x0 <= right + gap:  # overlapping or nearly touching: same outline
+                groups[-1].append(i)
+                right = max(right, x1)
+            else:
+                groups.append([i])
+                right = x1
         words = []
-        for x0, x1 in cut_words(band, word_gap):
-            rows = np.nonzero(band[:, x0:x1].any(axis=1))[0]
-            wy0, wy1 = int(rows[0]) + y0, int(rows[-1]) + 1 + y0
-            words.append(WordBox(x=x0, y=wy0, w=x1 - x0, h=wy1 - wy0))
+        for g in groups:
+            xs0 = min(stats[i][cv2.CC_STAT_LEFT] for i in g)
+            ys0 = min(stats[i][cv2.CC_STAT_TOP] for i in g)
+            xs1 = max(stats[i][cv2.CC_STAT_LEFT] + stats[i][cv2.CC_STAT_WIDTH] for i in g)
+            ys1 = max(stats[i][cv2.CC_STAT_TOP] + stats[i][cv2.CC_STAT_HEIGHT] for i in g)
+            word_of[g] = next_id
+            words.append(WordBox(x=int(xs0), y=int(ys0), w=int(xs1 - xs0), h=int(ys1 - ys0), id=next_id))
+            next_id += 1
         lines.append(LineBox(y=y0, h=y1 - y0, words=tuple(words)))
-    return Segmentation(image=gray, ink=ink, angle=angle, lines=lines)
+    labels = np.where(ink, word_of[comp], -1).astype(np.int32)
+    return Segmentation(image=gray, ink=ink, angle=angle, lines=lines, labels=labels)
