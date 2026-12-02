@@ -129,6 +129,11 @@ was/and/in/a. Same page locally, seed-LM decoder, NO checker:
   (Alice base 0.850, v3 0.767). Exact-only brief forms gave the table above.
 - Hosted (checker on) 0.867 vs local no-checker 0.817 on the same code and reader: on this
   one page the checker did not help. Measure the checker row on more pages before claiming it.
+- After redeploy (Dec 2): hosted app with checker 0.867 again ("elision ofs beginning ...")
+  vs 0.700 locally with the same code and base reader, no checker. Two of its errors were a
+  lookup bug (endings on function words: ofs, ined, intoed, hed) - fixed; the rest are the
+  checker's picks. Until the checker row is measured on all keyed pages, treat it as
+  HURTING accuracy on book pages (go/no-go rule, Dec 1).
 - Remaining: "once or twice" lost to "youngsters" (an ending candidate); "begining" (both
   spellings offered, the seed LM knows neither); two-column pages need one upload per column.
 

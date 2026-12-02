@@ -38,6 +38,18 @@ BRIEF_FORMS_FILE = Path(__file__).resolve().parent / "data" / "brief_forms_1916.
 # Endings as the 1916 dictionary writes them (measured on its own base/inflected pairs).
 ENDINGS = (("S", "s"), ("D", "ed"), ("T", "ed"), ("'", "ing"))
 VOWELS = set("aeiou")
+# Closed-class words take no endings ("of" -> "ofs", "in" -> "ined" came out of the
+# hosted app before this list). Also used by scripts/build_brief_forms.py.
+FUNCTION_WORDS = frozenset("""
+a an the i me my we us our you your yours he him his she her it its they them their
+be been being is am are was were has have had having do does did done
+in on at by as of to for from with into onto upon about before after ago than
+and or but nor so that what which who whom whose when where why how
+no not any some each every all both this these those per because either neither
+off out up down over under very too also only just then there here
+""".split())
+# Endings where English does not double the last consonant (offered, opened, ...).
+NO_DOUBLING = ("er", "en", "on", "el", "al", "or", "an", "om", "et", "ow")
 
 
 def load_brief_forms(path: Path = BRIEF_FORMS_FILE) -> list[tuple[str, str]]:
@@ -63,7 +75,7 @@ def inflections(word: str, ending: str) -> list[str]:
         return []
     w = word.lower()
     if (ending in ("ed", "ing") and len(w) > 4 and w[-1] not in VOWELS | set("wxy")
-            and w[-2] in VOWELS and w[-3] not in VOWELS):
+            and w[-2] in VOWELS and w[-3] not in VOWELS and not w.endswith(NO_DOUBLING)):
         return [main, w + w[-1] + ending]
     return [main]
 
@@ -71,7 +83,7 @@ def inflections(word: str, ending: str) -> list[str]:
 def inflect(word: str, ending: str) -> str | None:
     """Regular English spelling of word + ending ("s", "ed", "ing"); None for phrases."""
     w = word.lower()
-    if not w.isalpha() or len(w) < 2:
+    if not w.isalpha() or len(w) < 3 or w in FUNCTION_WORDS:
         return None
     # stop -> stopped, but open -> opened: double only short words starting with a consonant
     cvc = (len(w) <= 4 and w[0] not in VOWELS and w[-1] not in VOWELS | set("wxy")

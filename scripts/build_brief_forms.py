@@ -25,13 +25,10 @@ import grascii
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "backend" / "ghostwriter" / "data" / "brief_forms_1916.tsv"
 
-FUNCTION_WORDS = set("""
-a an the i me my we us our you your yours he him his she her it its they them their
-be been being is am are was were has have had having do does did done
-in on at by as of to for from with into upon about before after ago
-and or but nor so than that what which who when where why how
-no not any some each every all both this these those per because
-""".split())
+import sys
+
+sys.path.insert(0, str(ROOT / "backend"))
+from ghostwriter.lookup import FUNCTION_WORDS  # noqa: E402  (one list for lookup and this script)
 
 # Entries the phrase book cannot give (no clean votes), with the reason.
 HAND_ADDED = [

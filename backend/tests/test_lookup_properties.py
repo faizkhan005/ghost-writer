@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from ghostwriter.lookup import inflect, load_brief_forms, normalize_word
+from ghostwriter.lookup import FUNCTION_WORDS, inflect, inflections, load_brief_forms, normalize_word
 from ghostwriter.models import ReaderGuess
 
 DICT_DIR = Path(grascii.__file__).parent / "dictionary" / "preanniversary"
@@ -57,7 +57,7 @@ def test_candidates_deterministic_bounded_unique(lookup, raw):
 
 
 BRIEF_FORMS = load_brief_forms()
-SINGLE_WORDS = [(g, e) for g, e in ENTRIES if e.isalpha() and len(e) >= 3 and "\\" not in g]
+SINGLE_WORDS = [(g, e) for g, e in ENTRIES if e.isalpha() and len(e) >= 3 and "\\" not in g and e.lower() not in FUNCTION_WORDS]
 
 
 def test_brief_forms_present():
@@ -94,6 +94,10 @@ def test_inflect_spelling():
         "settled", "rested", "stopped", "opened", "carried"]
     assert [inflect(w, "ing") for w in ("set", "curl", "make", "see", "die")] == [
         "setting", "curling", "making", "seeing", "dying"]
+    assert [inflect(w, "s") for w in ("of", "in", "he", "into", "either")] == [None] * 5
+    assert inflections("either", "ed") == []
+    assert inflections("offer", "ed") == ["offered"]
+    assert inflections("begin", "ing") == ["begining", "beginning"]
 
 
 def test_write_example(lookup):
