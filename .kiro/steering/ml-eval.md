@@ -80,6 +80,23 @@ held-out phrases no reader trained on; words = 200 test-split words.
 Gate (greedy, 300 each): held-out phrases 0.393 → 0.623, val words 0.850 → 0.817: passed.
 Decision: v3 is the reader. Target (≥ 0.90 right word in list on unseen outlines) met.
 
+### Overfitting checks for v3 (right word in list)
+- Leakage: 0 of 701 held-out phrases share an image with training; 2 share English
+  text, 19 share a stroke spelling. With every overlap removed (647 phrases): base
+  0.754, v3 **0.937**, unchanged.
+- Train vs held-out gap: v3 0.989 on 700 trained-on phrases vs 0.937 held out (5 points);
+  base 0.797 vs 0.767. Mild memorisation; held-out still +17 points over base.
+- Training curve: val loss fell every epoch, 0.241 → 0.153, never rose.
+- Distortions never used in training (held-out phrases):
+  | Distortion | base | v3 |
+  |---|---|---|
+  | JPEG quality 25 | 0.608 | 0.937 |
+  | half resolution | 0.705 | 0.932 |
+  | perspective warp | 0.685 | 0.953 |
+  | speckle noise | 0.762 | 0.929 |
+- Not yet tested: other books and printings. All phrases come from the 1924 phrase
+  book; keyed pages from different books are the remaining out-of-source test.
+
 ## Label-shift bug (found Nov 30)
 transformers 4.46–4.51 shift the labels a second time inside VisionEncoderDecoder's
 loss, so v1 learned to predict the token after the right one (it read ABOLESH as

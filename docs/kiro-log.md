@@ -58,3 +58,6 @@ task runs in Kiro. The first entry below was written by hand to record the initi
 - 701 held-out phrases (never trained on): right word in candidate list 0.767 → 0.937,
   exact top-5 0.66 → 0.88, top-1 0.39 → 0.62. Words unchanged at 0.995.
 - Windows fix: data loading stays in-process on Windows (workers cannot receive closures).
+- Overfitting checks: no image leakage; with all text/stroke overlaps removed v3 still 0.937;
+  train/held-out gap 5 points; holds 0.93–0.95 under four distortions it never trained on
+  (base 0.61–0.76). Open: other books (keyed pages).
