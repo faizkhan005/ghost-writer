@@ -53,21 +53,6 @@ jobs:
         if: env.KIRO_API_KEY == ''
         run: echo "KIRO_API_KEY secret not set; skipping the headless Kiro step."
 
-  deploy:
-    # One deploy covers the API and the React review screen it serves.
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    env:
-      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
-      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install "modal>=1.0"
-      - name: Deploy checker (GPU, sleeps when idle) and API (CPU)
-        if: env.MODAL_TOKEN_ID != ''
-        run: |
-          modal deploy checker_service/app.py
-          modal deploy backend/modal_app.py
+  # Deploys are separate manual workflows:
+  #   deploy-checker.yml  -> Qwen checker on Modal (GPU)
+  #   deploy-app-hf.yml   -> app + review screen + reader on a Hugging Face Space (CPU)

@@ -1,0 +1,40 @@
+name: deploy-app-hf
+
+# Manual button (Actions tab -> deploy-app-hf -> Run workflow).
+# Deploys the app (FastAPI API + React review screen + reader on CPU) to a free
+# Hugging Face Docker Space. Separate from deploy-checker, which puts Qwen on Modal.
+#
+# Repository secrets:
+#   HF_TOKEN            Hugging Face token with WRITE access (required)
+#   MODAL_TOKEN_ID      } optional: if set, the Space calls the Qwen checker on Modal
+#   MODAL_TOKEN_SECRET  }
+# Repository variables (optional, Settings -> Secrets and variables -> Variables):
+#   HF_SPACE            Space id, default <hf-user>/ghost-writer
+#   GW_READER_MODEL     reader on the Hub, default grascii/gregg-vision-v0.2.1
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      HF_SPACE: ${{ vars.HF_SPACE }}
+      GW_READER_MODEL: ${{ vars.GW_READER_MODEL }}
+    steps:
+      - name: Check the Hugging Face secret is set
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Add HF_TOKEN (a Hugging Face token with write access) as a repository secret first."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "huggingface_hub>=0.24"
+      - name: Upload the app to the Space (the Space then builds itself, ~5-10 min)
+        run: python scripts/push_hf_space.py

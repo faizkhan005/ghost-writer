@@ -1,0 +1,39 @@
+name: deploy-checker
+
+# Manual button (Actions tab -> deploy-checker -> Run workflow).
+# Deploys the Qwen3-VL-2B checker to Modal (L4 GPU, sleeps when idle) and runs one
+# test question against it. Nothing is installed on a laptop: GitHub's runner does it.
+# Needs repository secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (Modal dashboard ->
+# Settings -> API Tokens).
+
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "Ask the deployed checker one test question afterwards"
+        type: boolean
+        default: true
+
+jobs:
+  deploy-checker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - name: Check the Modal secrets are set
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET as repository secrets first."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "modal>=1.0"
+      - name: Deploy Qwen checker (first run builds the image and downloads Qwen, ~10 min)
+        run: modal deploy checker_service/app.py
+      - name: Smoke test (expects a number 1-4 for "please ____ to you soon")
+        if: inputs.smoke
+        run: modal run checker_service/app.py::smoke
