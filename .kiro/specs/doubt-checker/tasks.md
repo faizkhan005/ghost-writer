@@ -31,3 +31,10 @@
 
 - [ ] 8. Dec 1 go/no-go: ablation row "+ constrained checker" must lower WER
   - _Requirements: 3.1_
+
+- [ ] 7. Measure whether the checker helps (go/no-go, Dec 1 rule)
+  - `eval/eval_checker.py` + GitHub button `eval-checker`: WER on every keyed page with and
+    without Qwen, sweeping doubt threshold x checker weight from ONE checker call per page;
+    diagnostics: right word in choices, checker fixed / broke. Plumbing tested with
+    `--fake-checker` (no change, as expected). First hint (Alice, hosted): 0.867 with vs
+    0.700 without.
